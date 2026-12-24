@@ -1,6 +1,7 @@
 // À chaque mise à jour : changer VERSION (et celle de package.json), ajouter un bloc en haut de NOUVEAUTES.
-export const VERSION = '1.5.1';
+export const VERSION = '1.5.2';
 export const NOUVEAUTES = [
+  { version: 'Version 1.5.2', date: '24 décembre 2026', points: ['Sur téléphone, un seul message à la fois, toujours au même endroit. Les autres attendent leur tour.', 'Le bouton d’action porte le nom de ce qu’il fait : Cuisiner, Boire, Plonger, Dessiner… Un appui suffit, plus besoin de maintenir.', 'L’aide sur ce bouton ne s’affiche qu’une fois.'] },
   { version: 'Version 1.5.1', date: '24 décembre 2026', points: ['Le jeu a son site : sur iPhone comme sur Android, il se pose sur l’écran d’accueil et marche sans connexion.', 'Si tu tiens le téléphone debout, le jeu t’attend et te propose de le tourner.'] },
   { version: 'Version 1.5.0', date: '24 décembre 2026', points: ['Le Tombant s’installe sur téléphone Android.', 'Au doigt, le jeu calcule moins de choses par image pour rester fluide.'] },
   { version: 'Version 1.4.0', date: '22 décembre 2026', points: ['Vue d’en dessous, la surface n’est plus un aplat bleu : elle ondule, reflète le fond comme un miroir et laisse voir le ciel dans un rond, avec le soleil brisé en éclats.', 'Les rayons du soleil suivent les vagues et se découpent autour des rochers. Le lointain est plus doux.', 'Les ombres sont nettes au contact et s’élargissent avec la distance.', 'Nouvelle roche couverte d’algues, d’éponges et de petits coraux. Le sable a de vraies rides.', 'Version PC : un deuxième appui sur Échap relance le jeu à tous les coups.'] },

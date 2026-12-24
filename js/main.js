@@ -16,6 +16,7 @@ import { PONT, dedans, pousse, sol } from './cabane.js';
 import { Pirogue } from './pirogue.js';
 import { Cine } from './cine.js';
 import { Parties } from './parties.js';
+import { Avis } from './avis.js';
 import { NOUVEAUTES, VERSION } from './version.js';
 
 const $ = (i) => document.getElementById(i), root = document.documentElement, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -36,7 +37,7 @@ const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(54, 1, 0.1, 4
 const sea = new Sea(renderer, scene, touch ? 2 : 4), sound = new Sound(); sea.uF.uCalm.value = calm ? 1 : 0;
 // me.mode : 'nage', 'marche' (à terre) ou 'barre' (à bord de la pirogue)
 const me = { p: V(-2, 0, -2), v: V(), yaw: 0.1, pitch: -0.07, under: false, torch: 0, torchOn: false, mode: 'nage', pied: 0, vy: 0, effort: 0, elan: 1, respire: true };
-const cine = new Cine(); let P;
+const cine = new Cine(), avis = new Avis(); let P;
 let F, A, D, playing = false, pause = false, hour = clamp(save.heure | 0, 0, 2), time = 40, ready = false, coupe = false;
 
 /* ---------- chargement ---------- */
@@ -46,7 +47,7 @@ async function load() {
   F = flora(scene, sol, G); await tick(0.7); A = fauna(scene, F, G); await tick(0.82); D = decor(scene, F); await tick(0.86);
   A.splash = (p, k) => { for (let i = 0; i < 34 * k; i++) { const a = Math.random() * 6.28, s = 0.6 + Math.random() * 2; D.B.add(p.x, 0.05, p.z, 0.02 + Math.random() * 0.035, time, 1, Math.cos(a) * s, 2 + Math.random() * 3.2 * k, Math.sin(a) * s); } const d = p.distanceTo(me.p); if (d < 45) sound.splash(0.5 * k * (1 - d / 45)); };
   P = new Pirogue(scene); PLACES.arche = { nom: 'L’arche', p: V(ARCH.x, ARCH.y - 2, ARCH.z + 5), r: 10 }; PLACES.herbier = { nom: 'L’herbier', p: V(74, height(74, -62) + 2, -62), r: 30 }; PLACES.sable = { nom: 'La clairière de sable', p: V(F.EELS.x, height(F.EELS.x, F.EELS.z) + 2, F.EELS.z), r: 15 };
-  J = new Jeu({ scene, G, me, K, F, A, D, P, cine, sound, save, store: () => { J?.range?.(); store(); }, tip, place, heure: (i, net) => { pickHour(i); if (net) setHour(i, 1, sea); }, ouvrir: open, monter, apied, quitter, temps: () => time, doigt: touch, nager: (p) => { change('nage'); me.p.copy(p); me.v.set(0, 0, 0); lastCull.set(9999, 0, 0); } }); if (touch) $('invite').querySelector('kbd').textContent = 'Agir';
+  J = new Jeu({ scene, G, me, K, F, A, D, P, cine, sound, save, store: () => { J?.range?.(); store(); }, tip, place, avis, heure: (i, net) => { pickHour(i); if (net) setHour(i, 1, sea); }, ouvrir: open, monter, apied, quitter, temps: () => time, doigt: touch, nager: (p) => { change('nage'); me.p.copy(p); me.v.set(0, 0, 0); lastCull.set(9999, 0, 0); } }); 
   J.surEtape = () => surEtape(); J.lu = (d) => lu(d); J.trouve = () => trouve(); A.ports.virgule = { geo: G.virgule[0], mat: J.v.mat, yaw: 0.62 }; parties = new Parties({ save, disque: !!APP, garde: store, pret: () => J.range(), photo: vignette, fichier: enregistre, sort: () => { if (playing) { retourMenu(); open('parties'); } }, enJeu: () => playing && J.actif, accueille, change: () => { if (!playing && ready) accueil(); }, charge: (h) => { /* on repart du menu */ if (playing) { playing = false; J.enMer = false; J.quitte(); } save.h = accueille(h); store(); open(null); accueil(); dive('histoire'); } });
   size(); setHour(hour, 1, sea); F.cull(me.p); await tick(0.9); startBtn.textContent = 'Préparation des images, plus longue la première fois'; await new Promise((r) => setTimeout(r, 60));
   try { cam.layers.enableAll(); renderer.setRenderTarget(sea.rt); const wait = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await wait; } catch { /* on compilera au premier dessin */ }
@@ -201,9 +202,9 @@ function scan() {
 }
 const vis = $('viseur'), visN = vis.querySelector('span'), visA = vis.querySelector('.av');
 function gaze(dt) {
-  tScan -= dt; if (tScan < 0) { tScan = 0.11; const b = !libre() || J.actif && !save.h.carnet || dedans(me.p) ? null : scan(); if ((b?.s.id || null) !== (focus?.s.id || null)) hold = 0; focus = b; vis.classList.toggle('vu', !!b); const nu = b && !vus().includes(b.s.id); vis.classList.toggle('nu', !!nu); if (b) { const t = touch ? 'Agir' : J.inv ? 'Clic droit' : 'E'; visN.textContent = nu ? (touch && J.inv ? '' : vus().length < 3 ? `Maintiens ${t} pour dessiner` : t) : b.s.nom; } }
+  tScan -= dt; if (tScan < 0) { tScan = 0.11; const b = !libre() || J.actif && !save.h.carnet || dedans(me.p) ? null : scan(); if ((b?.s.id || null) !== (focus?.s.id || null)) hold = 0; focus = b; vis.classList.toggle('vu', !!b); const nu = b && !vus().includes(b.s.id); vis.classList.toggle('nu', !!nu); if (b) { const t = J.inv ? 'Clic droit' : 'E'; visN.textContent = nu ? (touch ? '' : vus().length < 3 ? `Maintiens ${t} pour dessiner` : t) : b.s.nom; } }
   // rien ne se note tout seul : on vise, on maintient E (ou le clic droit), et le dessin se fait
-  const known = focus && vus().includes(focus.s.id), veut = libre() && (K.o || K.e && !J.inv && !J.lache); observe = !!(veut && me.mode === 'nage' && (focus || observe && K.o)); if (focus && !known && veut) { hold += dt / 1.25; if (hold >= 1) { hold = 0; discover(focus.s); } } else hold = Math.max(0, hold - dt * 1.6); visA.style.strokeDashoffset = focus && !known ? 69 * (1 - Math.min(1, hold)) : 69.1;
+  const known = focus && vus().includes(focus.s.id), veut = libre() && (K.o || K.e && !J.inv && !J.lache); observe = !!(veut && me.mode === 'nage' && (focus || observe && K.o)); if (focus && !known && veut) { hold += dt / 1.25; if (hold >= 1) { hold = 0; if (tape) { tape = ''; K.e = 0; } discover(focus.s); } } else hold = Math.max(0, hold - dt * 1.6); visA.style.strokeDashoffset = focus && !known ? 69 * (1 - Math.min(1, hold)) : 69.1;
 }
 
 /* ---------- portraits : chaque espèce posée devant l'objectif ---------- */
@@ -222,16 +223,23 @@ function portrait(id) {
 }
 
 /* ---------- interface ---------- */
-let tTip = 0; const tip = (t, d = 4) => { $('astuce').textContent = touch ? DOIGT[t] || t.replace(' (V)', '') : t; $('astuce').classList.add('la'); tTip = d; };
+const tip = (t, d = 4, o) => avis.dit('tip', touch ? DOIGT[t] || t.replace(' (V)', '') : t, d, o), VITE = { vite: true };
 const cards = []; let tCard = 0;
 const notes = () => (J.actif ? save.h : save).notes;
 function discover(s) { vus().push(s.id); notes()[s.id] = [Math.max(0, Math.round(-me.p.y)), hour]; if (J.actif) J.espece(); store(); sound.found(); cards.push(s); count(); if (vus().length === SPECIES.length) setTimeout(() => place('Carnet complet'), 7000); }
 // Virgule a sa page à lui : elle ne compte pas dans les 38.
 function trouve() { sound.found(); cards.unshift({ id: 'virgule', nom: 'Virgule', latin: 'Baleine à bosse', zone: 'surface', fact: 'Il a sa place dans le carnet, sur la page que Mamé n’avait pas finie.' }); }
+// Le bouton orange du téléphone : il porte le nom de ce qu'il fait, et n'apparaît que s'il sert. Un simple appui suffit, l'action va jusqu'au bout.
+const LECON = 'Le bouton orange dit ce que tu peux faire ici. Touche-le.'; let bTexte = '', tape = ''; const appris = (k) => { const a = (save.aides ??= {}); if (a[k]) return true; a[k] = 1; store(); return false; };
+function bouton() {
+  if (!touch) return; const i = J.inv && !J.inv.non ? J.inv : null, f = !i && libre() && focus && !vus().includes(focus.s.id), t = i ? i.b || i.t : f ? 'Dessiner' : '', b = $('tAgir');
+  if (t !== bTexte) { bTexte = t; b.classList.toggle('la', !!t); if (t) { b.firstElementChild.textContent = t; if (!appris('action')) { b.classList.add('neuf'); setTimeout(() => b.classList.remove('neuf'), 9000); tip(LECON, 6, VITE); } } }
+  if (tape && (tape !== t || J.lache)) { tape = ''; K.e = 0; } b.style.setProperty('--h', i ? (i.tenu ? i.prog : clamp(J.hold)) : f ? Math.min(1, hold) : 0);
+}
 let montre = null; // la dernière fiche affichée : C ouvre le carnet à sa page
 function nextCard(dt) {
   tCard -= dt; const f = $('fiche'); if (tCard < 0.7) { f.classList.remove('la'); root.classList.remove('carte'); } if (montre && (montre.t -= dt) < 0) montre = null;
-  if (tCard <= 0 && cards.length) { const s = cards.shift(); tTip = 0; f.querySelector('h2').textContent = s.nom; f.querySelector('em').textContent = s.latin; f.querySelector('p').textContent = s.fact; f.querySelector('.vue').style.background = BANDS.find((b) => b.id === s.zone).bg; f.querySelector('canvas').getContext('2d').putImageData(portrait(s.id), 0, 0); f.classList.add('la'); root.classList.add('carte'); tCard = 8.5; montre = { id: s.id, t: 14 }; }
+  if (tCard <= 0 && cards.length) { const s = cards.shift(); f.querySelector('h2').textContent = s.nom; f.querySelector('em').textContent = s.latin; f.querySelector('p').textContent = s.fact; f.querySelector('.vue').style.background = BANDS.find((b) => b.id === s.zone).bg; f.querySelector('canvas').getContext('2d').putImageData(portrait(s.id), 0, 0); f.classList.add('la'); root.classList.add('carte'); tCard = 8.5; montre = { id: s.id, t: 14 }; }
 }
 const count = () => { $('compte').textContent = `${vus().length}/${SPECIES.length}`; };
 
@@ -253,7 +261,7 @@ $('cAvant').addEventListener('click', () => J.livre.tourne(-1)); $('cApres').add
 let tRoue = 0; $('carnet').addEventListener('wheel', (e) => { const t = performance.now(); if (t - tRoue < 240 || Math.abs(e.deltaY) + Math.abs(e.deltaX) < 8) return; tRoue = t; J.livre.tourne(Math.sign(Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY)); }, { passive: true });
 let glisse = null, glissa = false; $('carnet').addEventListener('pointerdown', (e) => { glissa = false; glisse = e.target.closest('#onglets') ? null : e.clientX; }); $('carnet').addEventListener('pointerup', (e) => { if (glisse !== null && Math.abs(e.clientX - glisse) > 44) { glissa = true; J.livre.tourne(e.clientX < glisse ? 1 : -1); } glisse = null; }); $('carnet').addEventListener('click', (e) => { if (glissa) { glissa = false; e.stopPropagation(); e.preventDefault(); } }, true);
 $('fiche').addEventListener('click', () => { if (montre && panel !== 'carnet') open('carnet'); });
-function open(id) { if (id === 'carnet' && playing && J.actif && !save.h.carnet) { tip('Le carnet de Mamé est sur la table.', 3); return; } const lisait = panel === 'carnet'; if (id === 'carnet' && !playing) return; panel = id;
+function open(id) { if (id === 'carnet' && playing && J.actif && !save.h.carnet) { tip('Le carnet de Mamé est sur la table.', 3, VITE); return; } const lisait = panel === 'carnet'; if (id === 'carnet' && !playing) return; panel = id;
   if (id === 'carnet' && !lisait) { cadre(); if (scale < 1) size(); const p = montre ? pageDe(montre.id) : -1; J.livre.seule = innerWidth / innerHeight < 1.02; if (montre) { tCard = Math.min(tCard, 0.6); $('fiche').classList.remove('la'); root.classList.remove('carte'); } montre = null; J.livre.sort(p >= 0 ? p >> 1 : J.livre.d, p, calm); } else if (id !== 'carnet' && playing && !J.recitOuvert) { J.livre.range(); if (lisait && scale < 1) size(); }
   root.classList.toggle('livre', id === 'carnet'); if (id === null && !document.querySelector('.volet.ouvert,#carnet.ouvert')) return; for (const n of ['carnet', 'options', 'atelier', 'neuf', 'repos', 'parties']) $(n).classList.toggle('ouvert', n === id); root.classList.toggle('volets', !!id); if (id) { rends(); for (const k in K) K[k] = 0; if (id === 'carnet') setTimeout(() => $('carnet').focus({ preventScroll: true }), 50); } else if (playing) { cv.focus({ preventScroll: true }); if (!pause) reprend(); } }
 document.querySelectorAll('.fermer').forEach((b) => b.addEventListener('click', () => open(null)));
@@ -261,9 +269,9 @@ $('bCarnet').addEventListener('click', () => open(panel === 'carnet' ? null : 'c
 function torch() { me.torchOn = !me.torchOn; $('bLampe').setAttribute('aria-pressed', me.torchOn); if (sound.ctx) sound.tone(1900, 0.03, 0.05, 'square', sound.master); }
 $('bLampe').addEventListener('click', torch);
 $('cHeure').innerHTML = HOURS.map((h, i) => `<label><input type="radio" name="h" id="h${i}" value="${i}">${h.nom}</label>`).join('');
-function pickHour(i) { hour = i; $('nHeure').textContent = HOURS[i].nom; $('h' + i).checked = true; } const nextHour = () => { if (J?.actif && !save.h.fini) { tip('Dans l’histoire, l’heure change en dormant à la cabane.', 3); return; } save.heure = (hour + 1) % 3; pickHour(save.heure); };
+function pickHour(i) { hour = i; $('nHeure').textContent = HOURS[i].nom; $('h' + i).checked = true; } const nextHour = () => { if (J?.actif && !save.h.fini) { tip('Dans l’histoire, l’heure change en dormant à la cabane.', 3, VITE); return; } save.heure = (hour + 1) % 3; pickHour(save.heure); };
 $('bHeure').addEventListener('click', nextHour); $('cHeure').addEventListener('change', (e) => { save.heure = +e.target.value; pickHour(save.heure); store(); }); pickHour(hour);
-function mute() { save.son = sound.on = !sound.on; store(); sound.level(); tip(sound.on ? 'Son activé' : 'Son coupé', 1.5); }
+function mute() { save.son = sound.on = !sound.on; store(); sound.level(); tip(sound.on ? 'Son activé' : 'Son coupé', 1.5, VITE); }
 sound.on = save.son; sound.vol = save.vol / 100; $('vol').value = save.vol; $('sens').value = save.sens; $('inv').checked = save.inv; for (const r of document.querySelectorAll('[name=q]')) { r.checked = r.value === save.q; r.addEventListener('change', () => { save.q = r.value; scale = touch ? 0.8 : 1; store(); size(); }); }
 $('vol').addEventListener('input', (e) => { save.vol = +e.target.value; sound.vol = save.vol / 100; sound.on = save.son = true; sound.level(); store(); }); $('sens').addEventListener('input', (e) => { save.sens = +e.target.value; store(); }); $('inv').addEventListener('change', (e) => { save.inv = e.target.checked; store(); });
 let sure = 0; $('vider').addEventListener('click', (e) => { if (!sure) { sure = 1; e.target.textContent = 'Tout effacer, vraiment ?'; setTimeout(() => { sure = 0; $('vider').textContent = 'Vider le carnet'; }, 3500); return; } { const S = J?.actif ? save.h : save; S.vus.length = S.traces.length = 0; S.notes = {}; } store(); if (J) J.livre.montre(0); count(); e.target.textContent = 'Carnet vidé'; });
@@ -274,15 +282,15 @@ let dl = null; (async () => { try { dl = await window.claude?.use?.('downloads')
 async function partage(nom, data) { const f = new File([data], nom, { type: data.type }); if (touch && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) { throw Object.assign(new Error('partage'), { code: e?.name === 'AbortError' ? 'declined' : 'rate' }); } return; } const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
 // Un fichier pour le joueur : par Claude dans l'artefact, par la fenêtre « Enregistrer sous » ailleurs.
 async function enregistre(filename, data) { if (APP?.fichier) return APP.fichier(filename, data); if (dl && !APP) return dl.save({ filename, data }); return partage(filename, data); }
-async function photo() { if (!dl) return; draw(); cv.toBlob(async (b) => { $('flash').animate?.([{ opacity: 0.8 }, { opacity: 0 }], { duration: 450 }); try { await dl.save({ filename: `le-tombant-${Math.round(Math.max(0, -me.p.y))}m.png`, data: b }); tip(APP ? 'Photo rangée dans Images, dossier Le Tombant' : 'Photo enregistrée', 3); } catch (e) { tip(e?.code === 'declined' ? 'Photo annulée' : 'La photo n’a pas été enregistrée.', 3); } }, 'image/png'); }
+async function photo() { if (!dl) return; draw(); cv.toBlob(async (b) => { $('flash').animate?.([{ opacity: 0.8 }, { opacity: 0 }], { duration: 450 }); try { await dl.save({ filename: `le-tombant-${Math.round(Math.max(0, -me.p.y))}m.png`, data: b }); tip(APP ? 'Photo rangée dans Images, dossier Le Tombant' : 'Photo enregistrée', 3, VITE); } catch (e) { tip(e?.code === 'declined' ? 'Photo annulée' : 'La photo n’a pas été enregistrée.', 3, VITE); } }, 'image/png'); }
 $('bPhoto').addEventListener('click', photo);
 
-const lieu = $('lieu'); let tLieu = 0, zone = ''; const seen = new Set(), place = (n) => { lieu.textContent = n; lieu.classList.add('la'); tLieu = 4.2; };
+let zone = ''; const seen = new Set(), place = (n) => avis.dit('lieu', n, 4.2);
 const zoneOf = (p, d) => { if (d < 0.3) return 'La surface'; const s = p.z - edge(p.x); if (d > 160) return 'Les abysses'; if (d > 62) return 'La pénombre'; if (s < -66) return 'Le lagon'; if (s < 0) return 'Le jardin de corail'; return s < 40 && d > 12 ? 'Le tombant' : 'Le grand bleu'; };
 const told = new Set(), once = (k, t, d) => { if (!told.has(k)) { told.add(k); tip(t, d); } };
 let tHud = 0;
 function hud(dt) {
-  tTip -= dt; if (tTip < 0) $('astuce').classList.remove('la'); tLieu -= dt; if (tLieu < 0) lieu.classList.remove('la'); nextCard(dt);
+  avis.step(dt, J.recitOuvert || cine.on, touch && tCard > 0.7); nextCard(dt); bouton();
   tHud -= dt; if (tHud > 0) return; tHud = 0.1; const p = me.p, d = Math.max(0, waveHeight(p.x, p.z, time) - p.y); $('metres').firstChild.nodeValue = d.toFixed(1).replace('.', ',') + ' '; bead.style.top = Math.min(100, d / 2.15) + '%';
   const z = me.mode === 'marche' ? 'L’île' : me.mode === 'barre' ? 'À bord' : zoneOf(p, d); if (z !== zone) { zone = z; $('zone').textContent = z; if (!seen.has(z) && !['La surface', 'L’île', 'À bord'].includes(z)) { seen.add(z); place(z); } }
   for (const k in PLACES) { const L = PLACES[k]; if (!seen.has(k) && L.p.distanceTo(p) < L.r) { seen.add(k); place(L.nom); } }
@@ -296,7 +304,7 @@ function step(dt) {
   time += dt; auBord(dt); const sp = bouge(dt); setHour(hour, 1 - Math.exp(-dt * 0.9), sea); cine.step(dt); view(dt); { const l = U.uFeux.value[3]; l.w = (0.22 + 0.12 * smooth(0, 0.04, U.uNight.value) + 0.55 * smooth(0.05, 0.8, U.uNight.value)) * (0.93 + 0.07 * Math.sin(time * 7) * Math.sin(time * 4.3)); } const p = cam.position;
   A.step(dt, playing ? p : tmp.set(p.x, 14, p.z), time); D.step(dt, time, p); D.S.material.uniforms.uStir.value = stir;
   if (lastCull.distanceTo(p) > 3) { lastCull.copy(p); F.cull(p, ...(save.q === 'leger' ? [0.6, 0.35] : save.q === 'max' ? [1.35, 2] : scale < 0.55 ? [0.6, 0.35] : scale < 0.75 ? [0.75, 0.55] : scale < 0.95 ? [0.9, 0.75] : [1, 1])); }
-  if (playing) { gaze(dt); hud(dt); J.step(dt, cam); lecture(dt); J.livre.step(dt, cam, calm); sea.uF.uFade.value = 1 - Math.max(J.fondu, cine.noir); sea.uF.uAlerte.value = J.actif ? J.alerte : 0; root.classList.toggle('lecture', !!J.recitOuvert); const s = p.z - edge(p.x); sound.step(dt, { depth: Math.max(0, -p.y), under: me.under, speed: sp, whale: A.whales[0].p.distanceTo(p), reef: smooth(-85, -40, s) * smooth(25, -2, s) * smooth(-40, -14, p.y), night: hour === 2, terre: me.mode === 'marche' ? (dedans(p) ? 0.35 : 0.8) : 1 }); }
+  if (playing) { gaze(dt); J.step(dt, cam); hud(dt); lecture(dt); J.livre.step(dt, cam, calm); sea.uF.uFade.value = 1 - Math.max(J.fondu, cine.noir); sea.uF.uAlerte.value = J.actif ? J.alerte : 0; root.classList.toggle('lecture', !!J.recitOuvert); const s = p.z - edge(p.x); sound.step(dt, { depth: Math.max(0, -p.y), under: me.under, speed: sp, whale: A.whales[0].p.distanceTo(p), reef: smooth(-85, -40, s) * smooth(25, -2, s) * smooth(-40, -14, p.y), night: hour === 2, terre: me.mode === 'marche' ? (dedans(p) ? 0.35 : 0.8) : 1 }); }
 }
 let last = 0, auto = true, tIps = 0, nIps = 0, tAuto = 20;
 // Téléphone tenu debout : le jeu attend qu'on le tourne, ou qu'on choisisse de jouer comme ça.
@@ -310,14 +318,14 @@ function accueil() {
 }
 function dive(mode, nouveau) {
   if (!ready || playing) return; sound.start(); playing = true; seen.clear(); zone = ''; const h = mode === 'histoire'; J.fondu = 1; if (h) J.commence(nouveau); else { J.quitte(); pickHour(clamp(save.heure | 0, 0, 2)); P.place(3.6, -23.5, 0.95); monter(); } J.livre.cache(); J.livre.montre(0); montre = null; cards.length = 0; count(); root.classList.add('jeu'); $('accueil').classList.add('parti'); $('accueil').inert = true; cv.focus({ preventScroll: true }); reprend();
-  if (!h) setTimeout(() => tip(touch ? 'Pouce gauche pour avancer, pouce droit pour regarder, Agir pour plonger.' : 'E pour plonger. Z hisse la voile, Q et D pour barrer.', 8), 1600);
+  if (!h) setTimeout(() => { if (touch && appris('balade')) return; tip(touch ? 'Pouce gauche pour avancer, pouce droit pour regarder.' : 'E pour plonger. Z hisse la voile, Q et D pour barrer.', 7); }, 1600);
 }
 startBtn.addEventListener('click', () => dive('balade')); $('histoire').addEventListener('click', () => dive('histoire', !save.h || !save.h.carnet));
 let sur2 = 0; $('recommencer').addEventListener('click', (e) => { if (!sur2) { sur2 = 1; e.target.textContent = 'Tout reprendre à zéro ?'; setTimeout(() => { sur2 = 0; $('recommencer').textContent = 'Recommencer l’histoire'; }, 3500); return; } dive('histoire', true); });
-$('retourMenu').addEventListener('click', () => { retourMenu(); }); function retourMenu() { J.range(); J.livre.cache(); lis = 0; sea.uF.uLire.value = 0; parties.auto(true); parties.tN = 0; parties.monte('auto'); playing = false; open(null); J.enMer = false; J.inviter(null); J.quitte(); rends(); store(); me.p.set(-2, 0, -2); me.yaw = 0.1; me.pitch = -0.07; me.v.set(0, 0, 0); J.v.mesh.visible = false; J.dire('', 0); $('dire').classList.remove('la'); lieu.classList.remove('la'); $('astuce').classList.remove('la'); vis.classList.remove('vu'); sea.uF.uFade.value = 1; sea.uF.uAlerte.value = 0; F.cull(me.p); accueil(); }
-function ouvreParties() { if (playing && !J.actif) { tip('La balade libre n’a rien à sauvegarder, à part le carnet.', 3); return; } parties.liste(); open('parties'); }
+$('retourMenu').addEventListener('click', () => { retourMenu(); }); function retourMenu() { J.range(); J.livre.cache(); lis = 0; sea.uF.uLire.value = 0; parties.auto(true); parties.tN = 0; parties.monte('auto'); playing = false; open(null); J.enMer = false; J.inviter(null); J.quitte(); rends(); store(); me.p.set(-2, 0, -2); me.yaw = 0.1; me.pitch = -0.07; me.v.set(0, 0, 0); J.v.mesh.visible = false; avis.vide(); vis.classList.remove('vu'); sea.uF.uFade.value = 1; sea.uF.uAlerte.value = 0; F.cull(me.p); accueil(); }
+function ouvreParties() { if (playing && !J.actif) { tip('La balade libre n’a rien à sauvegarder, à part le carnet.', 3, VITE); return; } parties.liste(); open('parties'); }
 $('pReprendre').addEventListener('click', reprend); $('pSauver').addEventListener('click', ouvreParties); $('pReglages').addEventListener('click', () => open('options')); $('pMenu').addEventListener('click', retourMenu); $('bParties').addEventListener('click', ouvreParties); $('oParties').addEventListener('click', ouvreParties);
-for (const b of ['pPlein', 'plein']) { $(b).hidden = !(APP ? APP.pleinEcran : document.fullscreenEnabled); $(b).addEventListener('click', async () => { if (APP) { APP.pleinEcran(); return; } try { if (document.fullscreenElement) await document.exitFullscreen(); else await root.requestFullscreen({ navigationUI: 'hide' }); } catch { tip('Le navigateur refuse le plein écran ici.', 3); } }); }
+for (const b of ['pPlein', 'plein']) { $(b).hidden = !(APP ? APP.pleinEcran : document.fullscreenEnabled); $(b).addEventListener('click', async () => { if (APP) { APP.pleinEcran(); return; } try { if (document.fullscreenElement) await document.exitFullscreen(); else await root.requestFullscreen({ navigationUI: 'hide' }); } catch { tip('Le navigateur refuse le plein écran ici.', 3, VITE); } }); }
 if (touch) document.addEventListener('visibilitychange', () => { if (document.hidden) sound.ctx?.suspend?.(); else sound.ctx?.resume?.(); }); // au téléphone, plus un bruit une fois l'écran quitté
 for (const e of ['pagehide', 'visibilitychange']) (e === 'pagehide' ? window : document).addEventListener(e, () => { if (playing && (e === 'pagehide' || document.hidden)) { parties?.auto(); if (document.hidden) enPause(true); } });
 for (const b of ['quitter', 'pQuitter']) $(b).addEventListener('click', () => { if (playing) parties?.auto(true); store(); APP?.quitter(); }); $('pQuitter').hidden = !APP;
@@ -326,7 +334,7 @@ if (APP) window.tombantEchap = () => { if (playing && pause && !panel && perform
 $('neufListe').innerHTML = NOUVEAUTES.map((v) => `<section><h3>${v.version}</h3><p>${v.date}</p><ul>${v.points.map((p) => `<li>${p}</li>`).join('')}</ul></section>`).join(''); $('version').addEventListener('click', () => { save.vu = VERSION; store(); $('version').textContent = `Version ${VERSION}`; open('neuf'); });
 $('ipsOn').checked = !!save.ips; $('ips').hidden = !save.ips; $('ipsOn').addEventListener('change', (e) => { save.ips = e.target.checked; $('ips').hidden = !save.ips; store(); });
 $('repOn').checked = save.repere; $('repOn').addEventListener('change', (e) => { save.repere = e.target.checked; store(); });
-for (const [b, k] of [['tAgir', 'e']]) { $(b).addEventListener('pointerdown', () => (K[k] = 1)); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) $(b).addEventListener(n, () => (K[k] = 0)); } $('tSiffle').addEventListener('pointerdown', () => J.siffle()); $('tMalle').addEventListener('pointerdown', () => J.malle()); $('tSonar').addEventListener('pointerdown', () => J.onde()); $('tManger').addEventListener('pointerdown', () => J.manger()); $('besace').addEventListener('click', () => J.manger());
+{ const b = $('tAgir'); let t0 = 0; b.addEventListener('pointerdown', (e) => { try { b.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } avis.oublie(LECON); b.classList.remove('neuf'); if (tape) { tape = ''; K.e = 0; t0 = -1e9; return; } K.e = 1; t0 = performance.now(); }); for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => { if (n === 'pointerup' && performance.now() - t0 < 320 && bTexte) { tape = bTexte; K.e = 1; } else if (!tape) K.e = 0; }); } $('tSiffle').addEventListener('pointerdown', () => J.siffle()); $('tMalle').addEventListener('pointerdown', () => J.malle()); $('tSonar').addEventListener('pointerdown', () => J.onde()); $('tManger').addEventListener('pointerdown', () => J.manger()); $('besace').addEventListener('click', () => J.manger());
 if (APP) { root.classList.add('app'); APP.surMaj?.((m) => { const e = $('maj'); e.hidden = false; e.textContent = m.pret ? `Version ${m.version} prête. Relancer pour l’installer` : `Téléchargement de la version ${m.version}… ${m.pct ?? 0} %`; e.disabled = !m.pret; }); $('maj').addEventListener('click', () => { store(); APP.installer(); }); }
 // Version téléphone : la touche Retour ferme, met en pause ou reprend. À l'accueil, elle laisse sortir.
 window.tombantRetour = () => { if (!playing && !panel) { store(); return false; } if (panel) open(null); else if (J.recitOuvert || cine.on) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); else if (pause) reprend(); else enPause(true); return true; };

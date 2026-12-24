@@ -25,7 +25,7 @@ export const DIRE = {
 };
 // Les mêmes conseils, pour qui joue au doigt.
 export const DOIGT = {
-  'Z Q S D pour marcher, la souris pour regarder, E pour agir.': 'Pouce gauche pour marcher, pouce droit pour regarder, Agir pour agir.',
+  'Z Q S D pour marcher, la souris pour regarder, E pour agir.': 'Pouce gauche pour marcher, pouce droit pour regarder.',
   'Touche C pour ouvrir le carnet.': 'Le bouton Carnet l’ouvre à tout moment.',
   'Z hisse la voile, S l’affale. Q et D pour barrer. La souris tourne la tête.': 'Manche vers le haut pour hisser la voile, vers le bas pour l’affaler, sur les côtés pour barrer.',
   'En surface, maintiens Espace pour prendre une grande inspiration.': 'En surface, maintiens la flèche du haut pour prendre une grande inspiration.',
