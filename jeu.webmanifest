@@ -1,0 +1,38 @@
+{
+ "name": "Le Tombant",
+ "short_name": "Le Tombant",
+ "description": "Un jeu de plongée en 3D",
+ "lang": "fr",
+ "start_url": "./",
+ "scope": "./",
+ "id": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "landscape",
+ "background_color": "#04222d",
+ "theme_color": "#04222d",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "icones/192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/512-plein.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
