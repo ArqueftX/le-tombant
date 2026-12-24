@@ -11,18 +11,26 @@ export const U = {
   uKd: u(V3(0.047, 0.0185, 0.0125)), uKc: u(V3(0.078, 0.041, 0.035)),
   uTorchDir: u(V3(0, 0, -1)), uPlayer: u(V3(0, 0, 0)),
   uCaust: u(null), uNoise: u(null), uOmbA: u(null), uOmbB: u(null), uOmbMA: u(new THREE.Matrix4()), uOmbMB: u(new THREE.Matrix4()), uOmb: u(1), uFete: u(new THREE.Vector4(0, 0, 0, 0)), uSillage: u(new THREE.Vector4(0, 0, 0, 0)), uGene: u(1), uOnde: u(new THREE.Vector4(0, 0, 0, -1)), uFeux: u([0, 1, 2, 3].map(() => new THREE.Vector4(0, 999, 0, 0))), uHMap: u(null), uHBox: u(new THREE.Vector4(-320, -320, 640, 640)),
+  // tempête : force (0..1), hauteur des grandes vagues (m), dérive des nuages, éclair (direction, force), écume autour de ce qui sort de l'eau
+  uOrage: u(0), uGros: u(0), uNuage: u(0), uEclair: u(new THREE.Vector4(0, 1, 0, 0)), uRemous: u(Array.from({ length: 9 }, () => new THREE.Vector4(0, 0, 0, 0))),
 };
 // Sur téléphone, on garde les mêmes images avec moins de calculs par point.
 export const MINI = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
+// Trains de la grosse houle : nombre d'onde (x, z), vitesse, part de la hauteur.
+const GROS = [[1.9, 52, 1], [2.55, 33, 0.5], [1.15, 21, 0.26]].map(([a, L, h]) => { const k = 6.28318 / L; return [Math.cos(a) * k, Math.sin(a) * k, Math.sqrt(9.8 * k) * 0.8, h]; });
 export const HEAD = /* glsl */ `${MINI ? '#define LEGER\n' : ''}
 precision highp float;
 uniform float uTime,uWaterY,uTorch,uNight,uOut,uSil;
 uniform vec3 uSunDir,uSunRefr,uSunCol,uAmb,uSkyTop,uSkyHor,uCloud,uWater,uKd,uKc,uTorchDir,uPlayer;
-uniform vec4 uHBox,uFete,uFeux[4],uSillage,uOnde; uniform float uGene;
+uniform vec4 uHBox,uFete,uFeux[4],uSillage,uOnde,uEclair; uniform float uGene,uOrage,uGros,uNuage;
 uniform sampler2D uCaust,uNoise,uHMap;
 uniform sampler2D t_roche,t_sable,t_polype,t_meandre,t_eponge,t_ecaille,t_peau,t_bois,t_croute,t_croute_r;
 float ground(vec2 p){ return texture2D(uHMap,(p-uHBox.xy)/uHBox.zw).r; }
 float hash(float n){ return fract(sin(n*127.1)*43758.5453); }
+// Les grandes vagues de tempête : trois trains, xy = pente, z = hauteur. Elles s'éteignent avant le récif.
+vec3 houle(vec2 p){ if(uGros<.01) return vec3(0.); vec3 r=vec3(0.);
+  ${[0, 1, 2].map((i) => `{ float x=dot(p,vec2(${GROS[i][0].toFixed(5)},${GROS[i][1].toFixed(5)}))+uTime*${GROS[i][2].toFixed(5)},w=exp(sin(x)-1.)*${GROS[i][3].toFixed(3)}; r+=vec3(vec2(${GROS[i][0].toFixed(5)},${GROS[i][1].toFixed(5)})*w*cos(x),w-${(0.466 * GROS[i][3]).toFixed(5)}); }`).join(' ')}
+  return r*uGros*1.2*smoothstep(-95.,10.,p.y); }
 `;
 // Même calcul que waveHeight() plus bas : la houle vue et la houle sentie sont la même.
 export const WAVE = /* glsl */ `
@@ -32,7 +40,7 @@ vec3 wave(vec2 p,int n,float fp){ // xy = pente, z = hauteur ; fp : taille d'un 
   for(int i=0;i<24;i++){ if(i>=n) break;
     vec2 d=vec2(cos(an),sin(an)); float x=dot(d,p)*f+uTime*sqrt(9.8*f)*.72;
     float w=exp(sin(x)-1.); float e=f*fp; e=exp(-e*e*.9); h+=w*a; g+=d*(w*cos(x)*f*a*e); s+=a; a*=.79; f*=1.31; an+=2.39996; }
-  return vec3(g/s*AMP,(h/s-.466)*AMP);
+  return vec3(g/s*AMP,(h/s-.466)*AMP)+houle(p);
 }
 // Les rides pour l'image seulement : même houle, puis un clapot plus creusé, tordu par les vagues qui le portent.
 vec3 rides(vec2 p,int n,float fp){
@@ -48,7 +56,8 @@ export function waveHeight(x, z, t) {
     h += Math.exp(Math.sin((Math.cos(an) * x + Math.sin(an) * z) * f + t * Math.sqrt(9.8 * f) * 0.72) - 1) * a;
     s += a; a *= 0.79; f *= 1.31; an += 2.39996;
   }
-  return (h / s - 0.466) * 0.95;
+  h = (h / s - 0.466) * 0.95; const G = U.uGros.value; if (G < 0.01) return h;
+  let q = 0; for (const [kx, kz, w, p] of GROS) q += (Math.exp(Math.sin(kx * x + kz * z + w * t) - 1) - 0.466) * p; const e = Math.min(1, Math.max(0, (z + 95) / 105)); return h + q * G * 1.2 * e * e * (3 - 2 * e);
 }
 export const LIGHT = /* glsl */ `
 #define PORT .34
@@ -64,20 +73,22 @@ vec3 sky(vec3 d,int q){
   vec3 c=mix(uSkyHor,uSkyTop,1.-exp(-h*3.4));
   c+=uSunCol*(pow(s,7.)*.055+pow(s,60.)*.13);
   if(q>0&&d.y>.015){
-    vec2 p=d.xz/(d.y+.16)*.11+uTime*.0011;
+    vec2 p=d.xz/(d.y+.16)*.11+uNuage;
     float n=texture2D(uNoise,p).r*.62+texture2D(uNoise,p*3.1+.3).g*.27+texture2D(uNoise,p*9.+.1).b*.11;
     float m=texture2D(uNoise,p+uSunDir.xz*.03).r*.62+texture2D(uNoise,p*3.1+.3+uSunDir.xz*.05).g*.27+.055;
     float k=smoothstep(.54,.8,n)*smoothstep(.015,.16,d.y);
     vec3 cl=uCloud*(.72+clamp((n-m)*3.,-.35,.6))+uSunCol*pow(s,18.)*.25;
-    c=mix(c,cl,k*.9);
+    if(uOrage>.01){ k=mix(k,smoothstep(-.03,.10,d.y),uOrage); float e=smoothstep(.36,.70,n); cl=mix(cl,uCloud*(.30+1.5*e*e),uOrage);
+      cl+=uEclair.w*vec3(.52,.66,1.)*pow(max(dot(d,uEclair.xyz)*.5+.5,0.),9.)*(.10+1.5*e*e); }
+    c=mix(c,cl,k*mix(.9,1.,uOrage));
   }
   if(q>1&&uNight>.01&&d.y>0.){
     vec2 g=d.xz/(1.+d.y)*170.; vec2 id=floor(g); float r=hash(id.x+id.y*57.3);
     float st=smoothstep(.06+.24*pow(hash(r*17.),5.),.0,length(fract(g)-.5-.5*vec2(hash(r*91.)-.5,hash(r*37.)-.5)))*step(.86,r)*2.4;
-    c+=uNight*st*(.5+.5*sin(uTime*(1.+r*3.)+r*90.))*vec3(.8,.9,1.)*.9*smoothstep(0.,.25,d.y);
-    c+=uNight*vec3(.09,.12,.2)*pow(texture2D(uNoise,vec2(d.x*.5+d.z*.35,d.z*.2-d.x*.3)).r,3.)*smoothstep(.55,.0,abs(d.x*.7-d.z*.7))*smoothstep(.02,.55,d.y);
+    c+=uNight*(1.-uOrage)*st*(.5+.5*sin(uTime*(1.+r*3.)+r*90.))*vec3(.8,.9,1.)*.9*smoothstep(0.,.25,d.y);
+    c+=uNight*(1.-uOrage)*vec3(.09,.12,.2)*pow(texture2D(uNoise,vec2(d.x*.5+d.z*.35,d.z*.2-d.x*.3)).r,3.)*smoothstep(.55,.0,abs(d.x*.7-d.z*.7))*smoothstep(.02,.55,d.y);
   }
-  if(q>0&&q<3) c+=uSunCol*smoothstep(mix(.9993,.99965,1.-uNight),mix(.9996,.9998,1.-uNight),s)*mix(26.,3.2,uNight);
+  if(q>0&&q<3) c+=uSunCol*smoothstep(mix(.9993,.99965,1.-uNight),mix(.9996,.9998,1.-uNight),s)*mix(26.,3.2,uNight)*(1.-uOrage);
   return c;
 }
 uniform highp sampler2DShadow uOmbA,uOmbB; uniform mat4 uOmbMA,uOmbMB; uniform float uOmb;
@@ -110,11 +121,11 @@ float caustic(vec3 P,float d){
   return mix(1.,min(k,3.4),.9*exp(-d*.028));
 }
 vec3 fog(vec3 c,vec3 P){
-  vec3 v=P-cameraPosition; float D=length(v); vec3 rd=v/D; float d0=0.,L;
+  float yE=P.y-(uGros>.01?houle(P.xz).z:0.); vec3 v=P-cameraPosition; float D=length(v); vec3 rd=v/D; float d0=0.,L;
   if(portF(rd)>0.){ d0=max(uWaterY-cameraPosition.y,0.); L=D; if(P.y>uWaterY) L=min(D,d0/max(rd.y,1e-3)); }
   else {
-    if(P.y>=0.) return mix(c,mix(uSkyHor,uSkyTop,.12),1.-exp(-max(D-20.,0.)*.0011));
-    L=D*clamp(-P.y/max(cameraPosition.y-P.y,1e-3),0.,1.); rd=refract(rd,vec3(0.,1.,0.),.75);
+    if(yE>=0.) return mix(c,mix(uSkyHor,uSkyTop,.12),1.-exp(-max(D-20.,0.)*mix(.0011,.0085,uOrage)));
+    L=D*clamp(-yE/max(cameraPosition.y-P.y,1e-3),0.,1.); rd=refract(rd,vec3(0.,1.,0.),.75);
   }
   return c*exp(-uKc*L)+inscatter(rd,d0,L);
 }
@@ -124,9 +135,9 @@ vec3 relief(sampler2D t,vec3 p,vec3 n,float k,out float a){
   a=x.r*b.x+y.r*b.y+z.r*b.z; vec3 g=vec3(0.,x.b-.5,x.g-.5)*b.x+vec3(y.g-.5,0.,y.b-.5)*b.y+vec3(z.g-.5,z.b-.5,0.)*b.z; return normalize(n+g*2.*k); }
 float gAO=1.;
 vec3 shade(vec3 alb,vec3 N,vec3 P,float gloss,float sss,vec3 emi){
-  vec3 vv=cameraPosition-P; float D=length(vv); vec3 V=vv/D,c; float fr=pow(1.-max(dot(N,V),0.),3.);
-  if(P.y<0.){
-    float d=-P.y; vec3 T=exp(-uKd*d); float nl=dot(N,uSunRefr);
+  vec3 vv=cameraPosition-P; float D=length(vv); vec3 V=vv/D,c; float fr=pow(1.-max(dot(N,V),0.),3.),yE=P.y-(uGros>.01?houle(P.xz).z:0.);
+  if(yE<0.){
+    float d=-yE; vec3 T=exp(-uKd*d); float nl=dot(N,uSunRefr);
     float om=ombre(P,N,uSunRefr); vec3 sun=uSunCol*T*caustic(P,d)*om*mix(gAO,1.,.55);
     c=alb*(sun*max(mix(nl,nl*.5+.5,sss),0.)*.74+(uAmb*T*(.62+.38*N.y)+uWater*T*(.62-.2*N.y))*gAO*(.62+.38*om));
     c+=sun*gloss*pow(max(dot(N,normalize(V+uSunRefr)),0.),34.)*.9+uWater*T*fr*(.25+gloss*.7);
@@ -136,7 +147,7 @@ vec3 shade(vec3 alb,vec3 N,vec3 P,float gloss,float sss,vec3 emi){
     c+=om*uSunCol*gloss*pow(max(dot(N,normalize(V+uSunDir)),0.),40.)*.7+uSkyHor*fr*gloss*.6;
   }
   if(uTorch>.001){
-    float s=smoothstep(.82,.985,dot(-V,uTorchDir)); vec3 l=vec3(1.,.93,.8)*uTorch*s*exp(-uKc*D)*(.35+.65*smoothstep(.3,4.,D))*3.4/(1.+D*D*.012);
+    float s=smoothstep(.82,.985,dot(-V,uTorchDir))*mix(1.,.06+smoothstep(1.,7.,D),uOrage); vec3 l=vec3(1.,.93,.8)*uTorch*s*exp(-uKc*D)*(.35+.65*smoothstep(.3,4.,D))*3.4/(1.+D*D*.012);
     float nv=max(dot(N,V),0.); c+=alb*l*(nv*.85+.15)+l*gloss*pow(nv,30.)*.5;
   }
   // lanternes des cloches à plongeur
@@ -258,7 +269,7 @@ function surface() {
     uniforms: { ...U, tFond: u(null), uRes: u(new THREE.Vector2(1, 1)) }, side: THREE.DoubleSide, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
     vertexShader: `${HEAD}${WAVE} varying vec3 vP; void main(){ vec3 w=(modelMatrix*vec4(position,1.)).xyz; float r=length(position.xz);
       w.y=wave(w.xz,9,0.).z*smoothstep(1400.,200.,r); vP=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-    fragmentShader: `${HEAD}${LIGHT}${WAVE} varying vec3 vP; uniform sampler2D tFond; uniform vec2 uRes;
+    fragmentShader: `${HEAD}${LIGHT}${WAVE} varying vec3 vP; uniform sampler2D tFond; uniform vec2 uRes; uniform vec4 uRemous[9];
       // Vue d'en dessous, la surface est un miroir : on suit le rayon reflété jusqu'au fond.
       vec3 reflet(vec3 S,vec3 R){
         float t=0.,pt=0.,st=${MINI ? '1.4' : '.8'},hit=-1.;
@@ -274,20 +285,29 @@ function surface() {
         vec3 v=vP-cameraPosition; float D=length(v); vec3 rd=v/D; bool under=portF(rd)>0.;
         if(gl_FrontFacing==under) discard;
         ${MINI ? 'int n=D<14.?20:(D<60.?15:10);' : 'int n=D<40.?24:(D<160.?17:11);'}
-        vec3 w=rides(vP.xz,n,D*.0016/max(abs(rd.y),.012)); vec3 N=normalize(vec3(-w.x,1.,-w.y)*vec3(under?1.:.62,1.,under?1.:.62));
+        vec3 w=rides(vP.xz,n,D*.0016/max(abs(rd.y),.012)),gr=uGros>.01?houle(vP.xz):vec3(0.); vec3 N=normalize(vec3(-w.x,1.,-w.y)*vec3(under?1.:.62,1.,under?1.:.62));
         if(!under){
           float nv=max(dot(N,-rd),.0),F=.02+.98*pow(1.-nv,5.);
           vec3 R=reflect(rd,N); R.y=abs(R.y)+.01; R=normalize(R);
           float s=max(dot(R,uSunDir),0.);
           vec3 c=sky(R,D<260.?1:0)*F+uSunCol*(pow(s,900.)*22.+pow(s,140.)*.9)*(.25+F);
-          vec3 T=uWater*(.16+max(w.z,0.)*.7)*pow(max(dot(rd,uSunDir)*.5+.5,0.),2.);
+          vec3 T=uWater*(.16+max(w.z,0.)*.7+max(gr.z,0.)*.5)*pow(max(dot(rd,uSunDir)*.5+.5,0.),2.);
           c+=T; float a=F;
           float h=ground(vP.xz)+w.z*.0;
           float ns=texture2D(uNoise,vP.xz*.09+uTime*.012).g*.6+texture2D(uNoise,vP.xz*.31-uTime*.02).b*.4;
           float sh=smoothstep(-1.15,-.12,h-w.z*1.3)*(.55+.45*sin(h*7.+uTime*1.1+ns*5.));
           float fo=clamp(smoothstep(.62,.32,ns)*sh*1.5+smoothstep(.27,.42,w.z)*smoothstep(.66,.84,ns)*.55,0.,1.)*smoothstep(260.,60.,D);
+          if(uGros>.01){ // crêtes blanches, traînées dans le vent, bouillons
+            vec2 vq=vP.xz*mat2(.32,-.95,.95,.32); float tr=texture2D(uNoise,vq*vec2(.045,.21)+uTime*vec2(.0,.02)).g*.62+texture2D(uNoise,vq*vec2(.16,.62)).b*.38,cr=gr.z/uGros;
+            fo=clamp(fo+uOrage*(smoothstep(.30,.86,cr+(tr-.5)*.9)*smoothstep(.40,.62,tr)*.95+smoothstep(.60,.80,tr)*.30),0.,1.);
+            for(int i=0;i<9;i++){ if(uRemous[i].w<.01) continue; float e=length(vP.xz-uRemous[i].xy)/uRemous[i].z; if(e<1.) fo=clamp(fo+uRemous[i].w*smoothstep(1.,.35,e)*smoothstep(.40,.70,tr+.20*(1.-e))*1.2,0.,1.); }
+            fo*=smoothstep(230.,50.,D); }
           if(uSillage.w>.4){ vec2 q=vP.xz-uSillage.xy; float cs=cos(uSillage.z),sn=sin(uSillage.z),al=3.6-(q.x*sn+q.y*cs),la=abs(q.x*cs-q.y*sn),sp=uSillage.w; if(al>0.&&al<60.&&la<14.){ float br=smoothstep(.55+al*.03,.0,abs(la-.25-al*.17)),mi=smoothstep(.75+al*.02,.0,la)*smoothstep(5.,8.,al); fo=clamp(fo+(br*.75+mi*.9)*smoothstep(.0,1.2,al)*exp(-al/(2.+sp*2.1))*smoothstep(.4,4.,sp)*smoothstep(.62,.36,ns*.7+texture2D(uNoise,vP.xz*.8).a*.35)*1.5,0.,1.); } }
           vec3 fc=uSunCol*.42+uSkyHor*.4; c=mix(c,fc,fo); a=mix(a,1.,fo);
+          if(uOrage>.01){ // la lampe et le fanal sur l'eau, puis le voile de pluie
+            float li=uTorch*smoothstep(.82,.985,dot(rd,uTorchDir))*3.4/(1.+D*D*.012); c+=vec3(1.,.93,.8)*li*smoothstep(1.,8.,D)*(fo*.26+.016+.10*pow(nv,14.));
+            vec3 q0=uFeux[0].xyz-vP; float e0=length(q0); c+=vec3(1.,.60,.25)*uFeux[0].w*(fo*1.3/(1.+e0*e0*.16)+pow(max(dot(R,q0/e0),0.),48.)*5./(1.+e0*e0*.02));
+            float br=(1.-exp(-max(D-20.,0.)*.0085))*uOrage; c=mix(c,mix(uSkyHor,uSkyTop,.12),br); a=mix(a,1.,br); }
           // le fond vu à travers les rides : décalé, puis recouvert par le reflet
           vec2 q=gl_FragCoord.xy*uRes,o=vec2(w.x,-w.y)*clamp(-h*.35,0.,1.)*.036/(1.+D*.035); vec3 bg=texture2D(tFond,clamp(q+o,.002,.998)).rgb;
           gl_FragColor=vec4(c+bg*(1.-a),1.);

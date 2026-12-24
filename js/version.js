@@ -1,6 +1,7 @@
 // À chaque mise à jour : changer VERSION (et celle de package.json), ajouter un bloc en haut de NOUVEAUTES.
-export const VERSION = '1.5.2';
+export const VERSION = '1.6.0';
 export const NOUVEAUTES = [
+  { version: 'Version 1.6.0', date: '24 décembre 2026', points: ['Balade libre, mode Kraken : une nuit sur la pirogue, un orage, et quelque chose dessous. Ta lampe est ta seule arme.', 'Vraie tempête : grandes vagues, pluie, éclairs, tonnerre, vent dans les cordages.'] },
   { version: 'Version 1.5.2', date: '24 décembre 2026', points: ['Sur téléphone, un seul message à la fois, toujours au même endroit. Les autres attendent leur tour.', 'Le bouton d’action porte le nom de ce qu’il fait : Cuisiner, Boire, Plonger, Dessiner… Un appui suffit, plus besoin de maintenir.', 'L’aide sur ce bouton ne s’affiche qu’une fois.'] },
   { version: 'Version 1.5.1', date: '24 décembre 2026', points: ['Le jeu a son site : sur iPhone comme sur Android, il se pose sur l’écran d’accueil et marche sans connexion.', 'Si tu tiens le téléphone debout, le jeu t’attend et te propose de le tourner.'] },
   { version: 'Version 1.5.0', date: '24 décembre 2026', points: ['Le Tombant s’installe sur téléphone Android.', 'Au doigt, le jeu calcule moins de choses par image pour rester fluide.'] },

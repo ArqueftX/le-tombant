@@ -101,8 +101,15 @@ h1{margin:clamp(0px,2.5vh,28px) 0 0;font:italic 500 clamp(58px,11.5vw,148px)/.88
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--bouee);background:none}
 .case{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}.case input{width:22px;height:22px;accent-color:var(--bouee)}
 #options .touches{flex-direction:column;gap:9px}claude-share{--claude-height:44px;--claude-radius:44px}#vider,#plein,#retourMenu,#oParties{min-height:44px;padding:0 18px;border-radius:44px;border:1.5px solid #f1fbf866}
+#mChoix{align-items:center}#mChoix p{flex-basis:100%;margin:0;font-size:15px}#bMenuR{min-height:60px;padding:0 18px;font-weight:600;font-size:17px}.gros.nuit{background:#050b12;box-shadow:inset 0 0 0 1.5px #8fb4c466}.gros.nuit:hover{background:#0c1a26}
+/* kraken */
+.kraken :is(#bCarnet,#bHeure,#prof){display:none!important}
+#coque{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:9px;pointer-events:none}#coque svg{width:24px;height:24px;fill:none;stroke:var(--ecume);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px #021822)}#coque i{width:190px;height:6px;border-radius:6px;background:#04222d99;box-shadow:0 0 0 1px #f1fbf840;overflow:hidden}#coque b{display:block;height:100%;width:calc(var(--s,1)*100%);background:var(--ecume);border-radius:6px;transition:background .2s}#coque:is(.bas,.touche) b{background:var(--bouee)}#coque:is(.bas,.touche) svg{stroke:var(--bouee)}.jeu #coque{opacity:0;transition:opacity .5s}.jeu.kcoque #coque{opacity:.95}
+#kfin{position:fixed;inset:0;z-index:25;display:grid;align-content:center;justify-items:center;gap:30px;padding:32px;background:#010507;color:var(--ecume);text-align:center;animation:monte 1.4s}#kfin[hidden]{display:none}#kfin h2{margin:0;font:italic 500 clamp(36px,6vw,68px)/1.05 var(--titre)}#kfin div{display:flex;flex-wrap:wrap;gap:14px 26px;justify-content:center;align-items:center}#kMenu{min-height:48px;font-size:18px;font-weight:500;border-bottom:1.5px solid #f1fbf880}@keyframes monte{0%{opacity:0}100%{opacity:1}}
+html:not(.tactile)[data-mode=barre] #dire{bottom:max(17vh,186px)}
+.kfin :is(.hud,#astuce,#dire,#lieu,#invite){opacity:0!important}
 /* histoire */
-html:not(.histoire) :is(#objectif,#bourse,#besace,#besoins,#air,#repere,#tSiffle,#tMalle,#tManger,#tSonar,#sonar){display:none!important}
+html:not(.histoire):not(.kraken) :is(#objectif,#repere),html:not(.histoire) :is(#bourse,#besace,#besoins,#air,#tSiffle,#tMalle,#tManger,#tSonar,#sonar){display:none!important}
 #objectif{top:0;left:0;max-width:min(520px,calc(100vw - 480px));pointer-events:none}#objectif p{margin:0;font-weight:500;font-size:17px;line-height:1.35;text-shadow:0 1px 12px #021822aa,0 0 3px #02182277;padding-top:9px}#objectif.vide{opacity:0!important}#objectif kbd{text-shadow:none}
 #bourse{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;font-size:18px;text-shadow:0 1px 8px #021822aa}#bourse svg{width:26px;height:26px}
 #air{position:relative;width:34px;height:min(38vh,300px);display:flex;align-items:flex-end}#air::before,#air i{content:"";position:absolute;left:0;bottom:0;width:9px;border-radius:9px;height:100%;background:#04222d80;box-shadow:0 0 0 1.5px #f1fbf870}#air i{background:var(--ecume);height:calc(var(--a,1)*100%);box-shadow:none;transition:height .3s}#air span{position:absolute;left:16px;bottom:calc(var(--a,1)*100% - 12px);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}#air.bas i{background:var(--bouee)}
@@ -141,7 +148,7 @@ html:not([data-mode=nage]) :is(#monte,#coule){display:none}html:not([data-mode=n
 #monte,#coule{right:26px;width:64px;height:64px;border-radius:50%;background:#04222d80;border:1.5px solid #f1fbf870;display:grid;place-items:center}#monte{bottom:calc(112px + env(safe-area-inset-bottom))}#coule{bottom:calc(30px + env(safe-area-inset-bottom))}#monte svg,#coule svg{width:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tactile #prof{bottom:auto;top:0}.tactile :is(#regle,#air){display:none}.tactile.histoire #air{display:flex;height:46px;width:52px}.tactile #zone{display:none}.tactile #prof{align-items:center}.tactile #prof>div:last-child{display:flex;align-items:center;gap:16px}.tactile #besoins{margin:0}.tactile #metres{font-size:32px}.tactile #lieu{top:34vh}.tactile #objectif{top:104px;max-width:calc(100vw - 20px)}.tactile.histoire #objectif{top:106px}.tactile #viseur.nu span{left:0;top:52px;transform:translateX(-50%)}.tactile #dire{bottom:calc(300px + env(safe-area-inset-bottom));font-size:clamp(20px,2.6vw,25px);max-width:calc(100vw - 40px)}.tactile #invite{display:none}.tactile.titre #objectif,.tactile.carte #objectif{opacity:0!important}.tactile #fiche{bottom:auto;top:76px;transform:translateY(calc(-100% - 100px))}.tactile #fiche.la{transform:none}.tactile #astuce{bottom:calc(300px + env(safe-area-inset-bottom))}
 #coupure{position:fixed;inset:0;z-index:40;display:grid;align-content:center;justify-items:center;gap:20px;padding:32px;background:#020c12;color:var(--ecume);text-align:center}#coupure[hidden]{display:none}#coupure h2{margin:0;font:italic 500 44px/1.1 var(--titre)}#coupure p{margin:0;max-width:46ch;font-size:17px;line-height:1.5}
-#ips{position:fixed;right:20px;top:76px;font-size:14px;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #021822;pointer-events:none}.tactile.carte #prof{opacity:0!important}.tactile #ips{top:auto;right:auto;left:calc(26px + env(safe-area-inset-left));bottom:3px;font-size:12px}
+#ips{position:fixed;right:20px;top:76px;font-size:14px;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #021822;pointer-events:none}.tactile.kraken #objectif{top:0!important;max-width:calc(100vw - 220px)!important}.tactile.carte #prof{opacity:0!important}.tactile #ips{top:auto;right:auto;left:calc(26px + env(safe-area-inset-left));bottom:3px;font-size:12px}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
 @media(max-width:1000px){html:not(.tactile) #objectif{top:62px;max-width:min(520px,calc(100vw - 40px))}}
 @media(max-width:860px){#outils button span{display:none}#outils button{padding:0 12px}#outils #bCarnet span{display:inline}}
@@ -166,7 +173,8 @@ html:not([data-mode=nage]) :is(#monte,#coule){display:none}html:not([data-mode=n
     <p class="lead">Un lagon, un récif, puis le bleu qui tombe à plus de deux cents mètres. Une pirogue, une cabane, et trente-huit espèces à dessiner.</p>
   </div>
   <div id="bas">
-    <div class="menu"><button id="histoire" class="gros" disabled>Histoire</button><button id="plonger" class="gros second" disabled>Mise à l’eau…</button></div>
+    <div class="menu" id="mBase"><button id="histoire" class="gros" disabled>Histoire</button><button id="plonger" class="gros second" disabled>Mise à l’eau…</button></div>
+    <div class="menu" id="mChoix" hidden><button id="bCalme" class="gros second">Au calme</button><button id="bKraken" class="gros nuit">Le kraken</button><button id="bMenuR">Retour</button><p>Le kraken : une nuit d’orage. Il y a des éclairs, des cris et des frayeurs.</p></div>
     <ul class="touches clavier">
       <li><b>Z Q S D</b>marcher, nager, barrer</li><li><b>Souris</b>regarder</li><li><b>E</b>agir, dessiner</li><li><b>Espace</b>remonter, inspirer</li>
     </ul>
@@ -177,6 +185,8 @@ html:not([data-mode=nage]) :is(#monte,#coule){display:none}html:not([data-mode=n
 
 <div id="viseur" class="hud"><svg viewBox="0 0 30 30"><circle class="pt" cx="15" cy="15" r="1.5"/><circle class="an" cx="15" cy="15" r="11"/><circle class="av" cx="15" cy="15" r="11"/></svg><span></span></div>
 <div id="souffle" class="hud" title="Souffle"><svg viewBox="0 0 24 24"><path d="M12 3v8M12 11c-1.2-2-2.2-3-3.6-3C5.8 8 4 13 4 17c0 2.6 1 3.5 2.6 3.5 3 0 4.4-1.5 4.4-4.5M12 11c1.2-2 2.2-3 3.6-3C18.2 8 20 13 20 17c0 2.6-1 3.5-2.6 3.5-3 0-4.4-1.5-4.4-4.5"/></svg><i><b></b></i></div>
+<div id="coque" class="hud" title="Coque"><svg viewBox="0 0 24 24"><path d="M3 14c3 4.4 15 4.4 18 0M3 14h18M12 14V4M12 5c3.6 1.4 5 4 5 7h-5"/></svg><i><b></b></i></div>
+<div id="kfin" role="alertdialog" aria-labelledby="kfinT" hidden><h2 id="kfinT"></h2><div><button id="kReprendre" class="gros">Réessayer</button><button id="kMenu">Retour à l’accueil</button></div></div>
 <div id="sonar" class="hud"><canvas id="cadran" aria-label="Sonar"></canvas></div>
 <div id="voyant" role="status"></div>
 <div id="lieu" role="status"></div>
