@@ -93,12 +93,17 @@ function groundMat() {
       vec3 sn=texture2D(t_sable,P.xz*.21).rgb,sn2=texture2D(t_sable,P.zx*.067+.4).rgb,sn3=texture2D(t_sable,(R1*P.xz)*.83).rgb; float pz=smoothstep(9.,2.,D),s1=sn.r*.62+sn2.r*.26+mix(.5,sn3.r,pz)*.12; vec2 sg=(sn.gb-.5)*2.1+(sn2.bg-.5)*1.1+((sn3.gb-.5)*R1)*.8*pz; float sf=smoothstep(80.,12.,D)*mix(1.,.30,smoothstep(-.7,.5,P.y));
       vec3 Ns=normalize(N+vec3(sg.x,0.,sg.y)*sf*.9);
       vec3 sand=mix(vec3(.40,.31,.19),vec3(.74,.62,.43),s1)*(.84+.26*b.g); sand*=mix(1.,.72+.56*s1,sf*.6); sand=mix(sand,vec3(.34,.33,.35)*(.55+.6*s1),deep);
+      #ifndef LEGER
+      if(D<9.&&rock<.99){ // tout près : les grains, et des bouts de coquilles à moitié enfouis
+        float gz=smoothstep(5.,1.,D); vec3 s5=texture2D(t_sable,(R2*P.xz)*2.7).rgb; float gn=texture2D(uNoise,P.xz*5.3).a; sand*=1.+((s5.r-.5)*.55+(gn-.5)*.50)*gz; Ns=normalize(Ns+vec3(s5.g-.5,0.,s5.b-.5)*.75*gz);
+        vec2 q=P.xz*3.1,i=floor(q),f=fract(q)-.5; float t=hash(i.x*3.1+i.y*17.7),u=hash(i.x*11.3+i.y*5.9); if(t>.88){ float an=u*6.28; f-=(vec2(hash(t*91.),hash(u*57.))-.5)*.5; f=mat2(cos(an),sin(an),-sin(an),cos(an))*f; float R=.06+.09*hash(t*37.); f.y*=1.35+u*.8; float l=length(f)/R,w=smoothstep(1.,.86,l)*smoothstep(9.,6.,D); if(w>.01){ float st=.5+.5*sin(atan(f.y+R*.9,f.x)*16.); vec3 co=u<.4?vec3(.80,.72,.62):u<.7?vec3(.72,.44,.36):vec3(.42,.36,.32); sand=mix(sand,co*(.70+.35*st*step(u,.7)),w); Ns=normalize(mix(Ns,normalize(N+vec3(f.x,0.,f.y)/R*.55),w)); } else sand*=1.-.35*smoothstep(1.6,1.,l)*smoothstep(9.,6.,D); } }
+      #endif
       // la vie change de couleur d'un endroit à l'autre ; sans lumière, il ne reste que la roche
       float life=(1.-deep)*smoothstep(1.,-2.,P.y),gris=dot(cr,vec3(.35,.45,.2)); cr*=mix(vec3(.84,1.02,.98),vec3(1.16,.96,.92),smoothstep(.35,.65,a.g)); cr=mix(cr,cr*vec3(1.05,.90,1.12),smoothstep(.55,.75,a.b));
       vec3 r=mix(vec3(gris)*vec3(.62,.56,.48),cr,life); r=max(mix(vec3(dot(r,vec3(.33,.45,.22))),r,1.32),vec3(.01))*.74*(.74+.42*mix(.5,r1,.35+.65*fo))*(.86+.24*r2); r=mix(r,vec3(.10,.10,.13)*(.35+1.3*h),deep*.85);
       vec3 Nr=normalize(N+(g1*1.0+g2*1.3)*mix(.4,1.,fo)+g3*2.*mix(.16,1.,fo)*(1.-.45*loin));
       N=normalize(mix(Ns,Nr,rock)); alb=mix(sand,r*1.12,rock); gAO*=mix(1.,mix(1.,.46+.70*h,fo)*(.74+.32*r1),rock); alb*=mix(1.,.62,(1.-rock)*smoothstep(.20,.40,rk+(h-.5)*.3)); // le sable s'assombrit au pied de la roche
-      if(P.y>-1.6){ float wet=smoothstep(.75,-.1,P.y+(b.g-.5)*.5); vec3 dry=mix(alb*1.15,alb*.72,wet); float gr=smoothstep(1.7,2.7,P.y+(b.r-.5)*2.6); alb=mix(dry,mix(vec3(.05,.13,.03),vec3(.20,.30,.07),b.g*.5+c.g*.6),gr); }
+      if(P.y>-1.6){ float wet=smoothstep(.75,-.1,P.y+(b.g-.5)*.5); vec3 dry=mix(alb*1.15,alb*.72,wet); float gr=smoothstep(1.7,2.7,P.y+(b.r-.5)*2.6); if(gr>.01){ vec3 hc=texture2D(t_herbe,P.xz*.62).rgb,hr=texture2D(t_herbe_r,P.xz*.62).rgb,h2=texture2D(t_herbe,(R1*P.xz)*.23).rgb; float lo=smoothstep(4.,26.,D); hc=mix(hc,h2,.35+.4*lo); hc*=hc; vec3 he=hc*mix(vec3(2.1,1.9,1.5),vec3(3.0,2.35,1.6),b.g)*(.72+.6*c.g); float br=smoothstep(.30,.62,gr+(hr.r-.5)*.7*(1.-lo)); N=normalize(mix(N,normalize(N+vec3(hr.g-.5,0.,hr.b-.5)*1.7*(1.-lo)),br)); gAO*=mix(1.,.45+.55*hr.r,br*(1.-.6*lo)); dry=mix(dry,he,br); } alb=dry; }
       gAO*=mix(1.,.4,clamp(vAux.x*.22,0.,1.));
       gloss=mix(.04,.22*h,rock); sss=.10;`,
   });

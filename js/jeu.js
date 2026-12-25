@@ -5,7 +5,7 @@ import { U, seaMat, waveHeight } from './sea.js';
 import { edge, height } from './terrain.js';
 import { whaleMat } from './fauna.js';
 import { PLACES } from './decor.js';
-import { CREDIT, DIRE, FIN, INTRO, MATERIEL, MOT, NOTES, NUIT, PAGES } from './histoire.js';
+import { CREDIT, DIRE, FIN, INTRO, LARGE, MATERIEL, MOT, NOTES, NUIT, PAGES } from './histoire.js';
 import { LIEUX, PONT } from './cabane.js';
 import { Corps } from './corps.js';
 import { Filet, Mains, PAR } from './filet.js';
@@ -49,9 +49,9 @@ export class Jeu {
     this.flacons = this.bout.map((p) => { const m = new THREE.Mesh(bg, bm); m.position.copy(p); m.rotation.set(0.25, Math.random() * 6, 1.15); m.scale.setScalar(1.5); m.visible = false; s.add(m); return m; });
     this.filet = new Filet(s, this.G.virgule[0]); this.mains = new Mains(s, this.G.main[0]); this.sonar = new Sonar({ sound: this.sound }); this.livre = new Livre(s, this.G.main[0], this.mains.gant, { leger: this.doigt || this.save.q === 'leger', son: (m) => this.sound.papier(m), lu: (d) => this.lu?.(d), etat: () => { const S = this.actif ? this.save.h : this.save; return { vus: S.vus, notes: S.notes, virgule: this.nVirgule, qui: this.actif ? 1 : 0 }; }, traces: () => (this.actif ? this.save.h : this.save).traces, marque: (id) => { (this.actif ? this.save.h : this.save).traces.push(id); this.store(); } });
     // cloches à plongeur : de l'air et une lumière chaude dans le noir
-    const c = new Build(), prof = [[0, 1.55], [0.14, 1.52], [0.2, 1.42], [0.55, 1.3], [0.8, 1.05], [0.88, 0.6], [0.98, 0.05], [1.02, 0], [0.9, 0.02], [0.8, 0.55], [0.7, 0.98], [0.4, 1.2], [0, 1.25]]; c.grid(44, (prof.length - 1) * 3, (u, v) => { const k = v * (prof.length - 1), i = Math.min(prof.length - 2, k | 0), f = k - i, a = u * TAU, r = lerp(prof[i][0], prof[i + 1][0], f); return [Math.cos(a) * r, lerp(prof[i][1], prof[i + 1][1], f), Math.sin(a) * r, u, v, 0]; });
+    const c = new Build(true), prof = [[0, 1.55], [0.14, 1.52], [0.2, 1.42], [0.55, 1.3], [0.8, 1.05], [0.88, 0.6], [0.98, 0.05], [1.02, 0], [0.9, 0.02], [0.8, 0.55], [0.7, 0.98], [0.4, 1.2], [0, 1.25]]; c.grid(44, (prof.length - 1) * 3, (u, v) => { const k = v * (prof.length - 1), i = Math.min(prof.length - 2, k | 0), f = k - i, a = u * TAU, r = lerp(prof[i][0], prof[i + 1][0], f); return [Math.cos(a) * r, lerp(prof[i][1], prof[i + 1][1], f), Math.sin(a) * r, u, v, 0]; });
     for (const a of [0.4, 2.5, 4.6]) c.tube([[Math.cos(a) * 0.95, 0.05, Math.sin(a) * 0.95], [Math.cos(a) * 1.12, -0.85, Math.sin(a) * 1.12]], () => 0.045, 8, () => [2]); c.ball(0, 0.62, 0, 0.13, 0.18, 0.13, 14, 10, [1]); c.tube([[0, 1.5, 0], [0, 1.8, 0], [0.12, 1.95, 0], [0, 2.1, 0], [-0.12, 1.95, 0], [0, 1.8, 0]], () => 0.03, 6, () => [2]);
-    const cm = seaMat({ frag: 'float a; if(vAux.x<.5||vAux.x>1.5){ N=grain(t_roche,1.1,.35,a); float n=texture2D(uNoise,vL.xy*.45+vL.z*.3).g; alb=mix(vec3(.16,.075,.03),vec3(.66,.38,.13),a*.7+.25*step(.5,fract(vL.y*1.6))); alb=mix(alb,vec3(.09,.30,.25)*(.5+a),smoothstep(.40,.85,n+(.5-a)*.5)*.75); gloss=.7; } else { alb=vec3(0.); emi=vec3(3.4,1.9,.75); }' });
+    const cm = seaMat({ frag: 'float a; if(vAux.x<.5||vAux.x>1.5){ float n=texture2D(uNoise,vL.xy*.45+vL.z*.3).g; alb=pose3(t_metal,t_metal_r,.62,1.5,N)*1.25; float y=vL.y,bd=min(abs(y-.62),min(abs(y-.10),abs(y-1.28))); alb*=mix(1.35,1.,smoothstep(.05,.065,bd)); alb*=mix(.35,1.,smoothstep(.0,.012,abs(bd-.058))); if(vAux.x<.5){ float an=atan(vL.z,vL.x)*5.1,rv=length(vec2((fract(an)-.5)*.2,bd)); alb*=mix(.4,1.,smoothstep(.016,.024,rv)); alb=mix(alb*1.6,alb,smoothstep(.010,.018,rv)); } alb=mix(alb,vec3(.20,.24,.15)*(.5+n),smoothstep(.55,.85,n+max(N.y,0.)*.25)*.6); gloss=.9; } else { alb=vec3(0.); emi=vec3(3.4,1.9,.75); }' });
     this.cloches = [V(E.x + 8, height(E.x + 8, E.z - 6) + 1, E.z - 6), sol(lx - 3, lz + 1, 1), sol(W.x - 8, W.z - 7, 1)].map((p) => { const m = new THREE.Mesh(c.build(), cm); m.position.copy(p); m.scale.setScalar(1.25); s.add(m); return p; });
     this.cloches.forEach((c, i) => U.uFeux.value[i].set(c.x, c.y + 0.75, c.z, 1));
     this.souffles = [...this.F.vents, ...this.cloches];
@@ -90,8 +90,9 @@ export class Jeu {
       { va: () => this.plus(() => this.dire(DIRE.petit, 6), 1), ...achat(3) },
       page(3, () => 'Va jusqu’à la plaine, tout en bas'),
       { va: () => { this.chant = 0; this.dire(DIRE.lune, 5); }, obj: () => `Siffle le chant de Lune (${this.chant}/4)`, touche: 'G', cible: () => null, test: () => this.chant >= 4 && this.fete > 9, fin: () => { this.chant = 0; } },
-      { va: () => { this.heure(1); U.uFete.value.set(PLACES.baleine.p.x, PLACES.baleine.p.y, PLACES.baleine.p.z, 90); }, obj: () => 'Remonte. Il t’attend', cible: () => (me.p.y < -30 ? null : v.p), test: () => me.p.y > -1.4 && !me.under },
-      { va: () => { this.chant = 0; this.dire(DIRE.souffles, 6); this.souffleLoin(); }, obj: () => (this.auLarge() ? `Siffle le chant, une dernière fois (${this.chant}/4)` : 'Rejoins Virgule, au large du tombant'), touche: 'G', cible: () => (this.auLarge() ? null : v.p), test: () => this.chant >= 4 },
+      { va: () => { this.heure(1); U.uFete.value.set(PLACES.baleine.p.x, PLACES.baleine.p.y, PLACES.baleine.p.z, 90); this.kr.rT = -1; this.plus(() => h().etape === 12 && (this.dire(DIRE.eveil, 6), this.kr.grogne()), 5); }, obj: () => 'Remonte. Il t’attend', cible: () => (me.p.y < -30 ? null : v.p), test: () => me.p.y > -1.4 && !me.under },
+      // La nuit du large : dès qu'on est à bord, le vent emporte la pirogue et la bête monte (kraken.js).
+      { va: () => { this.chant = 0; this.tK = 0; this.heure(2); this.dire(DIRE.nuit, 6); }, obj: () => (this.kr.actif ? this.kr.butT : 'Remonte à bord de la pirogue'), cible: () => (this.kr.actif || me.mode === 'barre' ? null : this.boat), test: () => h().kraken },
       { va: () => this.adieu(), obj: () => 'Regarde sous l’eau', cible: () => (this.tA > 5 ? this.troupe[0].p : null), test: () => this.tA > 66, fin: () => this.final() },
       { va: () => { h().fini = true; this.v.mode = 'cache'; }, obj: () => '', test: () => false },
     ]);
@@ -99,7 +100,6 @@ export class Jeu {
   // Où en est la page de Virgule : 0 inachevée, 1 libéré, 2 on sait qui est sa mère, 3 parti.
   get nVirgule() { const h = this.save.h; return !h ? 0 : h.fini ? 3 : h.pages >= 3 ? 2 : h.etape >= 3 ? 1 : 0; }
   get touche() { const t = this.E.touche; return typeof t === 'function' ? t() : t; }
-  auLarge() { const p = this.me.p; return p.z > edge(p.x) + 20 && p.z < 190; }
   get E() { const e = this.etapes, n = this.h.etape; return n < 0 ? this.pro[n - DEBUT] : e[Math.min(n, e.length - 1)]; }
   avance() { const e = this.E; e.fin?.(); this.h.etape++; this.E.va?.(); this.store(); this.aff(); this.surEtape?.(); }
 
@@ -107,8 +107,8 @@ export class Jeu {
     const l = nouveau ? null : this.h?.lieu; this.enMer = false; // tant que la pirogue n’est pas à sa place, on n’enregistre pas où elle est
     if (nouveau || !this.save.h) this.save.h = neuf(); this.actif = true; this.montre(); this.air = this.niv('air'); this.corps.libre(); this.D.C.noix.montre(this.h.noixPrises); this.D.C.carnet.visible = !this.h.carnet; this.nuitFaite = false; this.store(); const h = this.h, v = this.v;
     this.nid = this.nids[h.nid || 0]; this.tLibre = undefined; this.tScie = 0; this.me.fige = null; this.filet.montre(false); this.flacons.forEach((m, i) => (m.visible = h.pages <= i));
-    v.mode = h.etape < 3 ? 'filet' : h.etape >= 15 ? 'cache' : 'suis'; v.p.copy(v.mode === 'filet' ? this.nid : V(this.boat.x - 6, -2.5, this.boat.z + 4)); this.A.whales[0].mesh.visible = h.fini; if (h.filet < 3) { this.captif(0, 0); this.filet.pose(v.mesh, h.filet); } this.tA = 0; this.fete = 0; this.chant = 0; if (h.etape === 14) h.etape = 13;
-    this.heure(h.etape === 6 || h.etape === 12 || h.etape === 13 ? 1 : 0); this.atelier(); this.aff(); document.documentElement.classList.add('histoire');
+    v.mode = h.etape < 3 ? 'filet' : h.etape >= 15 ? 'cache' : 'suis'; v.p.copy(v.mode === 'filet' ? this.nid : V(this.boat.x - 6, -2.5, this.boat.z + 4)); this.A.whales[0].mesh.visible = h.fini; if (h.filet < 3) { this.captif(0, 0); this.filet.pose(v.mesh, h.filet); } this.tA = 0; this.fete = 0; this.chant = 0; if (h.etape === 14 && !h.kraken) h.etape = 13;
+    this.heure(h.etape === 6 || h.etape === 12 || h.etape === 14 ? 1 : h.etape === 13 ? 2 : 0); this.atelier(); this.aff(); document.documentElement.classList.add('histoire');
     if (h.etape < -2) { this.P.place(LIEUX.amarre.x, LIEUX.amarre.z, 0.02); this.enMer = true; this.apied(LIEUX.reveil, -2.35, -0.1); if (h.etape === DEBUT && !l) this.ouverture(); else if (l) this.reprend(l); return; }
     const b = h.bateau || (h.etape < 0 ? [LIEUX.amarre.x, LIEUX.amarre.z, 0.02] : [RECIF.x, RECIF.z, 0.95]); this.P.place(...b); this.enMer = true; this.monter(); if (l && h.etape < 13) this.reprend(l); if (h.etape === -2) this.E.va(); else if (h.etape > 0) (this.E.reprend || this.E.va)?.();
   }
@@ -147,7 +147,7 @@ export class Jeu {
     if (!n) { S.tone(700, 0.35, 0.05, 'sine', S.rev, 900); return; }
     const spec = this.actif && this.E.touche === 'G', i = spec ? Math.min(3, this.chant) : (this.iN = ((this.iN ?? -1) + 1) % n), f = NOTES[i]; S.tone(f * 2, 1.5, 0.12, 'sine', S.rev, f * 2); S.tone(f * 4, 1.0, 0.02, 'sine', S.rev, f * 4);
     if (!this.actif) return; const d = this.v.mesh.visible ? this.v.p.distanceTo(this.me.p) : 99;
-    if (spec) { if (this.h.etape === 11 && this.me.p.distanceTo(PLACES.baleine.p) > 24) { this.tip('Approche-toi de Lune.', 3, { vite: true }); return; } if (this.h.etape === 13 && !this.auLarge()) { this.tip('Rejoins Virgule, au large du tombant.', 3, { vite: true }); return; } if (this.chant < 4) { this.chant++; if (this.h.etape === 11) { this.fete = Math.max(this.fete, 0.01); this.onde = this.chant; S.tone(f, 3.4, 0.10, 'sine', S.rev, f); if (this.chant === 4) this.dire(DIRE.repond, 7); } else setTimeout(() => S.tone(f / 2, 3.2, 0.17, 'sine', S.rev, f / 2), 1300); this.aff(); } return; }
+    if (spec) { if (this.h.etape === 11 && this.me.p.distanceTo(PLACES.baleine.p) > 24) { this.tip('Approche-toi de Lune.', 3, { vite: true }); return; } if (this.chant < 4) { this.chant++; if (this.h.etape === 11) { this.fete = Math.max(this.fete, 0.01); this.onde = this.chant; S.tone(f, 3.4, 0.10, 'sine', S.rev, f); if (this.chant === 4) this.dire(DIRE.repond, 7); } else setTimeout(() => S.tone(f / 2, 3.2, 0.17, 'sine', S.rev, f / 2), 1300); this.aff(); } return; }
     if (d < 45) setTimeout(() => { S.tone(f * 4 * 0.94, 0.7, 0.09 * Math.exp(-d / 40), 'sine', S.rev, f * 4 * 1.02); this.v.gai = 1; }, 650); else if (this.h.fini && this.U_nuit() && Math.random() < 0.6) setTimeout(() => NOTES.forEach((q, k) => S.tone(q, 2.4, 0.05, 'sine', S.rev, q, k * 1.1)), 2500);
   }
   U_nuit() { return U.uNight.value > 0.01; }
@@ -156,10 +156,12 @@ export class Jeu {
   onde() { if (this.recitOuvert || !this.actif) return; if (this.me.mode !== 'nage') { this.tip('Le sonar ne marche que dans l’eau.', 3, { vite: true }); return; } const h = this.h, s = this.E.sonar?.(), c = s ? [] : this.L.filter((_, i) => !h.pris.includes(i)).map((p) => ({ p, genre: 'coquillage', touche: () => this.sound.ctx && this.sound.on && this.sound.tone(2093, 0.12, 0.02, 'sine', this.sound.rev) })); if (s) c.push({ p: s, genre: 'cri', touche: (d) => { this.cri(1.5); this.v.gai = 1; this.tCri = 5; if (!h.dit.includes('echo')) { h.dit.push('echo'); this.plus(() => this.tip('L’arc rouge du cadran montre d’où vient l’écho. Le haut, c’est devant toi.', 8), 1.2); } } }); this.sonar.onde(this.me.p, c); }
 
   /* ---------- fin ---------- */
-  souffleLoin() { const p = this.me.p; this.jets = [0, 1, 2].map((i) => ({ x: p.x - 26 + i * 24, z: Math.min(p.z + 95, 190), t: 2 + i * 1.6 })); }
+  // Le vent se lève : écran noir, et la pirogue est au large. Au retour, le jour se lève et les autres sont là.
+  tempete() { this.tK = -99; this.enMer = false; this.recit([LARGE], () => { this.fondu = 1; this.kr.commence('leve', true); this.monter(); }); }
+  apresTempete() { this.h.kraken = true; this.enMer = true; this.A.whales[0].mesh.visible = false; const v = this.v; v.mode = 'suis'; v.mesh.visible = true; if (this.h.etape === 13) this.avance(); }
   jet(x, z, k = 1) { for (let i = 0; i < 90; i++) { const a = Math.random() * TAU, s = Math.random() * 0.8; this.D.B.add(x + Math.cos(a) * 0.2, 0.15 + Math.random() * 0.4, z + Math.sin(a) * 0.2, (0.03 + Math.random() * 0.07) * k, this.temps() + Math.random() * 0.5, 1, Math.cos(a) * s, (4.5 + Math.random() * 4.5) * Math.sqrt(k), Math.sin(a) * s); } const d = Math.hypot(x - this.me.p.x, z - this.me.p.z); if (this.sound.ctx) this.sound.puff(900, 1.3, 0.5 * Math.exp(-d / 60), 0.5, 'bandpass', 500); }
   adieu() {
-    this.tA = 0; const m = this.me.p, sud = V(0.15, 0, 1).normalize(); this.sud = sud; this.lieu = m.clone(); this.lieu.y = 0; this.troupe.forEach((w, i) => { w.p.set(m.x + [-14, 6, 24][i], -13 - i * 2.5, Math.min(m.z + 78 + i * 9, 215)); w.v.set(0, 0, 0); w.yaw = Math.PI; w.mesh.visible = true; w.max = 4.6; w.vis = null; }); this.dire(DIRE.autres, 7); this.v.mode = 'libre'; this.dits = 0;
+    this.tA = 0; const m = this.me.p, sud = V(0.15, 0, 1).normalize(); this.sud = sud; this.lieu = m.clone(); this.lieu.y = 0; const la = this.troupe[0].mesh.visible; this.troupe.forEach((w, i) => { if (la) { w.max = 4.6; w.haut = undefined; w.vis = null; return; } w.p.set(m.x + [-14, 6, 24][i], -13 - i * 2.5, Math.min(m.z + 78 + i * 9, 215)); w.v.set(0, 0, 0); w.yaw = Math.PI; w.mesh.visible = true; w.max = 4.6; w.vis = null; }); this.dire(DIRE.venus, 7); this.v.mode = 'libre'; this.dits = 0;
   }
   sceneAdieu(dt) {
     if (this.me.mode !== 'nage' && this.tA > 6) { if ((this.tT = (this.tT || 0) - dt) < 0) { this.tT = 9; this.tip('Plonge, ils sont juste dessous.', 5); } return; }
@@ -194,8 +196,9 @@ export class Jeu {
 
   /* ---------- chaque image ---------- */
   step(dt, cam) {
-    this.t += dt; this.dt = dt; const m = this.me; this.tSif = (this.tSif || 0) - dt; this.file = this.file.filter(([q, f]) => (q <= this.t ? (f(), false) : true)); if (!this.actif) { const c = this.corps, r = c.step(dt, { under: m.under, court: m.court, vit: m.v.length(), prof: 0, bouteille: 1, air: 1, retenir: m.retenir, inspirer: false, gratuit: true }, { forme: 1, faim: 1, soif: 1 }); void r; m.respire = c.respire; m.effort = c.effort; $('souffle').classList.toggle('la', c.poumon < 0.985 && m.under); $('souffle').style.setProperty('--s', c.poumon); this.invitesLibres(m.p); this.fondu = Math.max(0, this.fondu - dt / 1.6); return; }
-    const p = m.p, h = this.h, prof = Math.max(0, -p.y); if (!this.recitOuvert && this.E.test()) this.avance();
+    this.t += dt; this.dt = dt; const m = this.me; this.tSif = (this.tSif || 0) - dt; this.file = this.file.filter(([q, f]) => (q <= this.t ? (f(), false) : true)); if (!this.actif || this.kr?.actif) { const c = this.corps, r = c.step(dt, { under: m.under, court: m.court, vit: m.v.length(), prof: 0, bouteille: 1, air: 1, retenir: m.retenir, inspirer: false, gratuit: true }, { forme: 1, faim: 1, soif: 1 }); void r; m.respire = c.respire; m.effort = c.effort; $('souffle').classList.toggle('la', c.poumon < 0.985 && m.under); $('souffle').style.setProperty('--s', c.poumon); this.invitesLibres(m.p); this.fondu = Math.max(0, this.fondu - dt / 1.6); return; }
+    const p = m.p, h = this.h, prof = Math.max(0, -p.y); if (!this.recitOuvert && this.E.test()) this.avance(); if (h.etape === 13 && m.mode === 'barre' && !this.recitOuvert && (this.tK += dt) > 2.4) this.tempete();
+    if (h.etape === 5 && !h.dit.includes('ronds') && p.distanceTo(PLACES.epave.p) < 15) { h.dit.push('ronds'); this.dire(DIRE.ronds, 5.5); } if (h.etape === 12 || this.kr.rT > 0) this.kr.rode(dt, m);
     // air
     const max = this.niv('air'), lim = this.niv('tenue'), trop = prof > lim + 1; let bulle = 0; for (const s of this.souffles) if (s.distanceTo(p) < 3.2) bulle = 1;
     const co = this.corps, pose = this.recitOuvert, R = pose ? { use: 0 } : co.step(dt, { under: m.under, court: m.court, vit: m.mode === 'barre' ? 0 : m.v.length(), prof, bouteille: this.air, air: max, bulle, retenir: m.retenir, inspirer: m.inspirer && !m.under, gratuit: h.etape === 14 }, h); m.respire = co.respire; m.effort = co.effort; m.elan = co.vitesse(h); if (!pose && h.etape > DEBUT + 1) co.vie(dt, h);
@@ -206,8 +209,8 @@ export class Jeu {
     if (co.poumon <= 0 && m.under && !this.evan) { this.evan = 0.01; this.dire(['suis', 'attend', 'guide'].includes(this.v.mode) ? DIRE.noyade : DIRE.corde, 5); } if (this.evan) { this.evan += dt / 1.8; this.fondu = Math.min(1, this.evan); if (this.evan >= 1.25) { this.evan = 0; this.rentre(true); } } else this.fondu = Math.max(0, this.fondu - dt / 1.6);
     // coquillages
     for (let i = 0; i < this.L.length; i++) if (!h.pris.includes(i) && this.L[i].distanceToSquared(p) < 2.9) { h.pris.push(i); h.coq++; this.store(); this.montre(); this.aff(); if (this.sound.ctx) { this.sound.tone(1318, 0.5, 0.08, 'sine', this.sound.rev); this.sound.tone(1976, 0.7, 0.06, 'sine', this.sound.rev, 1976, 0.08); } if (h.pris.length === 1) this.tip('Un coquillage. Ça s’échange dans la malle de Mamé, à bord de la pirogue.', 6); }
-    this.virgule(dt, m); this.v.mesh.updateMatrixWorld(); this.filet.step(dt, this.v.mesh, p); if (h.etape === 14) this.sceneAdieu(dt); else if (this.jets) { this.jets.forEach((j) => { j.t -= dt; if (j.t < 0) { j.t = 7 + Math.random() * 5; this.jet(j.x, j.z, 1.6); } }); }
-    if (h.etape >= 14) this.jets = null; if (this.fete > 0) { this.fete += dt; const w = U.uFete.value, W = PLACES.baleine.p, vise = [0, 9, 20, 34, 85][Math.min(4, this.chant || 4)]; if (h.etape === 11) w.set(W.x, W.y, W.z, w.w + (vise - w.w) * Math.min(1, dt * 0.55)); if (this.chant < 4) this.fete = Math.min(this.fete, 1); }
+    this.virgule(dt, m); this.v.mesh.updateMatrixWorld(); this.filet.step(dt, this.v.mesh, p); if (h.etape === 14) this.sceneAdieu(dt); 
+    if (this.fete > 0) { this.fete += dt; const w = U.uFete.value, W = PLACES.baleine.p, vise = [0, 9, 20, 34, 85][Math.min(4, this.chant || 4)]; if (h.etape === 11) w.set(W.x, W.y, W.z, w.w + (vise - w.w) * Math.min(1, dt * 0.55)); if (this.chant < 4) this.fete = Math.min(this.fete, 1); }
     if (!pose) h.temps = (h.temps || 0) + dt; this.invites(p); this.taille(dt, m, cam); this.sonar.step(dt, m, m.mode === 'nage' && !!this.E.sonar && !pose); this.repere(cam); this.besoins(h, dt); const anneau = $('souffle'); anneau.classList.toggle('la', !pose && (m.under ? max === 0 || co.poumon < 0.985 : m.mode === 'nage' && co.poumon < 0.97)); anneau.classList.toggle('bas', co.poumon < 0.32); anneau.style.setProperty('--s', co.poumon.toFixed(3)); $('air').hidden = !max; $('air').style.setProperty('--a', clamp(k)); const s = Math.max(0, Math.round(this.air / (1 + prof / 40) / (0.7 + co.effort * 1.1))); $('airT').textContent = `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`; $('air').classList.toggle('bas', k < 0.25);
     if ((this.tAff = (this.tAff || 0) - dt) < 0) { this.tAff = 0.5; this.aff(); }
   }
@@ -230,7 +233,6 @@ export class Jeu {
     if (v.mode === 'scene') return;
     if (v.mode === 'filet') { this.captif(dt, this.tLibre !== undefined ? 1 : this.tScie > 0 ? 0.45 : 0.16 + 0.5 * Math.max(0, Math.sin(this.t * 0.7)) ** 12); v.anime(dt); if (this.tCri < 0) { this.tCri = 4.5 + Math.random() * 3; if (h.etape >= 1) this.cri(1.2); } return; }
     if (this.tCri < 0) { this.tCri = 9 + Math.random() * 12; this.cri(0.8); v.gai = Math.max(v.gai, 0.5); } const cp = Math.cos(m.pitch), f = V(-Math.sin(m.yaw) * cp, Math.sin(m.pitch), -Math.cos(m.yaw) * cp), r = V(Math.cos(m.yaw), 0, -Math.sin(m.yaw)); v.haut = -0.8; v.roll *= Math.exp(-dt * 1.5);
-    if (h.etape === 13 && !this.auLarge()) { v.max = 6; v.T.set(clamp(p.x, -60, 60), -2.5, edge(p.x) + 34); v.aller(dt, this.t); return; }
     if (p.z < -114 && v.mode !== 'guide') { v.max = 4; v.T.set(clamp(p.x, -62, -8) + Math.cos(this.t * 0.3) * 6, -1.6, -115 + Math.sin(this.t * 0.3) * 4); v.aller(dt, this.t); return; } // il attend devant la plage
     if (v.mode === 'joie') { v.tm -= dt; const a = this.t * 1.25; v.max = 6.5; v.T.set(p.x + Math.cos(a) * 5.5, p.y + Math.sin(a * 1.7) * 1.4, p.z + Math.sin(a) * 5.5); if (v.tm < 0) v.mode = v.suite || 'suis'; }
     else if (v.mode === 'guide') { v.max = 4.8; const q = v.but, D = v.p.distanceTo(q); if (d > 15 && D > 6) { v.T.copy(v.p).lerp(p, 0.05); if (this.tCri > 5) this.tCri = 2.5; } else v.T.set(q.x, q.y + 2, q.z); }
@@ -264,7 +266,7 @@ export class Jeu {
     return null;
   }
   manger() { const h = this.h; if (!this.actif || this.recitOuvert) return; if (this.me.mode === 'nage') { this.tip('Pas dans l’eau. Monte à bord ou va à terre.', 3, { vite: true }); return; } if (!h.noix) { this.tip('Plus de noix de coco. Il y en a sous les palmiers de l’île.', 4, { vite: true }); return; } if (h.faim > 0.92 && h.soif > 0.92) { this.tip('Tu n’as ni faim ni soif.', 3, { vite: true }); return; } h.noix--; h.faim = Math.min(1, h.faim + 0.35); h.soif = Math.min(1, h.soif + 0.3); h.mange = true; this.sound.manger(); this.store(); this.aff(); this.tip('Une noix de coco. Moins faim, moins soif.', 3, { vite: true }); }
-  malle() { if (!this.actif) return; if (this.me.mode !== 'barre') { this.tip('La malle de Mamé est à bord de la pirogue.', 3, { vite: true }); return; } this.atelier(); this.ouvrir('atelier'); }
+  malle() { if (!this.actif || this.kr?.actif) return; if (this.me.mode !== 'barre') { this.tip('La malle de Mamé est à bord de la pirogue.', 3, { vite: true }); return; } this.atelier(); this.ouvrir('atelier'); }
   besoins(h, dt) {
     for (const [k, n] of [['soif', 'bSoif'], ['faim', 'bFaim'], ['forme', 'bForme']]) { const e = $(n); e.style.setProperty('--v', h[k].toFixed(3)); e.classList.toggle('bas', h[k] < 0.22); }
     if (this.recitOuvert || (this.tBes = (this.tBes ?? 20) - dt) > 0) return; this.tBes = 1; const dit = (t) => { this.tBes = 150; this.tip(t, 7); }; if (h.soif < 0.2) dit(h.noix ? 'Tu as soif. Ouvre une noix de coco (V), ou va boire à la cabane.' : 'Tu as soif. Il y a de l’eau à la cabane.'); else if (h.faim < 0.2) dit(h.noix ? 'Tu as faim. Mange une noix de coco (V), ou rentre cuisiner.' : 'Tu as faim. Il y a des noix de coco sous les palmiers.'); else if (h.forme < 0.2) dit('Tu fatigues, ton souffle raccourcit. Le lit de la cabane t’attend.');

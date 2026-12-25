@@ -1,12 +1,14 @@
 // Chargement des modèles sculptés et des matières.
 import * as THREE from '../lib/three.module.min.js';
-import { U } from './sea.js';
+import { MINI, U } from './sea.js';
 
 const base = new URL('../assets/', import.meta.url).href;
 export const MAT = ['roche', 'sable', 'polype', 'meandre', 'eponge', 'ecaille', 'peau', 'bois', 'croute', 'croute_r'];
+// Matières des décors, faites à part : bois, tressage, chaume… Couleur, et relief (_r). Moitié moins grandes sur téléphone.
+const DECO = ['planche', 'planche_r', 'tresse', 'tresse_r', 'chaume', 'chaume_r', 'ecorce', 'ecorce_r', 'metal', 'metal_r', 'herbe', 'herbe_r', 'feuille', 'feuille_r', 'toile_r', 'palme']; MAT.push(...DECO);
 for (const m of MAT) U['t_' + m] = { value: null };
 async function image(n) {
-  const b = await createImageBitmap(await (await fetch(base + n + '.webp')).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const b = await createImageBitmap(await (await fetch(base + n + '.webp')).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(MINI && DECO.includes(n) ? { resizeWidth: 512, resizeHeight: 512, resizeQuality: 'medium' } : {}) });
   const t = new THREE.Texture(b); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
 // Un modèle = plusieurs niveaux de détail. uv.y = valeur (pied 0, pointe 1), aux = (0, hauteur, 0, occlusion).

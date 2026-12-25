@@ -1,6 +1,6 @@
 // L'île habitée : la cabane de Mamé, son ponton, les noix de coco. Et de quoi marcher dessus.
 import * as THREE from '../lib/three.module.min.js';
-import { Build, lerp, noise, rng, smooth } from './geo.js';
+import { Build, lerp, noise, pack, rng, smooth } from './geo.js';
 import { HP, LP, NB, peint, police } from './pages.js';
 import { U, seaMat } from './sea.js';
 import { CLAIRIERE, height } from './terrain.js';
@@ -61,15 +61,15 @@ function peinture() {
 function ouvert() { const c = document.createElement('canvas'), k = 0.6; c.width = 2 * LP * k | 0; c.height = HP * k | 0; const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; const va = () => { for (const i of [0, 1]) { g.setTransform(k, 0, 0, k, i * LP * k, 0); peint(g, NB - 2 + i, { vus: [], virgule: 0 }); } t.needsUpdate = true; }; va(); police().then(va); return t; }
 
 /* ---------- construction ---------- */
-// Boîte à faces plates. aux.x choisit la matière, aux.w assombrit (coins, dessous).
-function boite(b, x, y, z, sx, sy, sz, aux = [], ry = 0, rx = 0, rz = 0) {
-  const e = new THREE.Euler(rx, ry, rz, 'YXZ'), q = V(0, 0, 0); const face = (o, u, v) => b.grid(1, 1, (s, t) => { q.set(0, 0, 0).addScaledVector(o, 1).addScaledVector(u, s * 2 - 1).addScaledVector(v, t * 2 - 1); q.set(q.x * sx / 2, q.y * sy / 2, q.z * sz / 2).applyEuler(e); return [x + q.x, y + q.y, z + q.z, s, t, ...aux]; });
+// Boîte à faces plates. aux.x choisit la matière, aux.w assombrit (coins, dessous) ; aux.z reçoit les dimensions de la face.
+export function boite(b, x, y, z, sx, sy, sz, aux = [], ry = 0, rx = 0, rz = 0) {
+  const e = new THREE.Euler(rx, ry, rz, 'YXZ'), q = V(0, 0, 0); const T = V(sx, sy, sz), face = (o, u, v) => { const ax = [...aux]; ax[1] ??= 0; ax[2] = pack(Math.abs(u.dot(T)), Math.abs(v.dot(T))); ax[3] ??= 1; b.grid(1, 1, (s, t) => { q.set(0, 0, 0).addScaledVector(o, 1).addScaledVector(u, s * 2 - 1).addScaledVector(v, t * 2 - 1); q.set(q.x * sx / 2, q.y * sy / 2, q.z * sz / 2).applyEuler(e); return [x + q.x, y + q.y, z + q.z, s, t, ...ax]; }); };
   const A = V(1, 0, 0), B = V(0, 1, 0), C = V(0, 0, 1), n = (v) => v.clone().negate(); face(A, B, C); face(n(A), C, B); face(B, C, A); face(n(B), A, C); face(C, A, B); face(n(C), B, A); return b;
 }
 const tourne = (b, prof, x, y, z, n, aux) => b.grid(n, (prof.length - 1) * 3, (u, v) => { const k = v * (prof.length - 1), i = Math.min(prof.length - 2, k | 0), f = k - i, a = u * TAU, r = lerp(prof[i][0], prof[i + 1][0], f); return [x + Math.cos(a) * r, y + lerp(prof[i][1], prof[i + 1][1], f), z + Math.sin(a) * r, u, v, ...aux]; });
 
 export function cabane(scene) {
-  const r = rng(44), P = new Build(), R = new Build(), G = -0.72; // P : faces plates, R : formes rondes ; matières : 0 planche, 1 natte tressée, 2 rondin, 3 tissu, 4 terre cuite, 5 pierre, 6 braise, 7 verre de lampe, 8 papier, 9 métal, 10 noix
+  const r = rng(44), P = new Build(), R = new Build(true), G = -0.72; // P : faces plates, R : formes rondes ; matières : 0 planche, 1 natte tressée, 2 rondin, 3 tissu, 4 terre cuite, 5 pierre, 6 braise, 7 verre de lampe, 8 papier, 9 métal, 10 noix
   // plancher et terrasse, planche par planche
   for (let i = 0; i < 19; i++) { const z = -1.88 + i * 0.3, t = r(); boite(P, (r() - 0.5) * 0.05, -0.035 + (r() - 0.5) * 0.008, z + 0.14, 4.72 + (z > 1.9 ? r() * 0.12 : 0), 0.055, 0.285, [0, t, 0, z < 1.8 ? 0.62 : 0.95]); }
   for (let i = 0; i < 4; i++) boite(P, 0.775, -0.21 - i * 0.18, 3.98 + i * 0.36, 1.3, 0.05, 0.34, [0, r(), 0, 0.95]); for (const x of [0.16, 1.39]) boite(P, x, -0.48, 4.42, 0.05, 0.2, 1.62, [0, r(), 0, 0.8], 0, 0.46);
@@ -87,7 +87,7 @@ export function cabane(scene) {
     for (const [u, v, su, sv] of [[(a0 + a1) / 2, y0, a1 - a0 + 0.12, 0.06], [(a0 + a1) / 2, y1, a1 - a0 + 0.12, 0.06], [a0, (y0 + y1) / 2, 0.06, y1 - y0], [a1, (y0 + y1) / 2, 0.06, y1 - y0]]) axe === 'x' ? boite(P, c, v, u, 0.11, sv, su, [0, r(), 0, 0.85]) : boite(P, u, v, c, su, sv, 0.11, [0, r(), 0, 0.85]); };
   fen('x', -2.3, -0.75, 0.75, 0.95, 1.85, -1.92, 1.92, 2.5); fen('x', 2.3, -0.2, 1.0, 1.0, 1.8, -1.92, 1.92, 2.5); fen('z', -1.95, -0.5, 0.75, 1.05, 1.8, -2.28, 2.28, 2.42); fen('z', 1.93, -1.95, -0.55, 0.98, 1.85, -2.28, 0.13, 2.55); mur(1.83, 1.27, 1.93, 0.9, 2.55, 0.05); mur(0.76, 2.36, 1.93, 1.15, 0.38, 0.05);
   // pignons
-  for (const x of [-2.3, 2.3]) P.grid(8, 5, (u, v) => { const z = lerp(-1.95, 1.93, u), top = z > 0 ? lerp(3.84, 2.52, z / 1.93) : lerp(3.84, 2.44, -z / 1.95); return [x, lerp(2.44, Math.max(2.45, top), v), z, u * 3.8, v * 1.4, 1, 0.4, 0, 0.6]; });
+  for (const x of [-2.3, 2.3]) P.grid(8, 5, (u, v) => { const z = lerp(-1.95, 1.93, u), top = z > 0 ? lerp(3.84, 2.52, z / 1.93) : lerp(3.84, 2.44, -z / 1.95); return [x, lerp(2.44, Math.max(2.45, top), v), z, u, v, 1, 0.4, pack(3.88, 1.4), 0.6]; });
   // volets relevés
   boite(P, -2.62, 1.66, 0, 0.04, 0.92, 1.5, [1, 0.8, 0, 0.95], 0, 0, 0.8); rond([-2.33, 1.2, 0.5], [-2.93, 1.36, 0.5], 0.015); boite(P, -1.25, 1.68, 2.26, 1.4, 0.88, 0.04, [1, 0.3, 0, 0.9], 0, -0.82); rond([-1.7, 1.2, 1.97], [-1.7, 1.4, 2.54], 0.015);
   // lit : cadre, matelas, couverture, oreiller
@@ -121,19 +121,24 @@ export function cabane(scene) {
   papier(0, 0, [-1.35, 1.5, -1.905], [0.42, 0.02, 0], [0.02, -0.42, 0]); papier(1, 0, [1.05, 1.98, -1.905], [0.36, -0.02, 0], [-0.02, -0.36, 0]); papier(0, 1, [-2.265, 2.1, -1.25], [0, 0.02, -0.34], [0, -0.34, -0.02]);
   const flat = plat(P), round = R.build(), tex = planche();
   const matiere = (tex) => seaMat({ uniforms: { tDessin: { value: tex } }, fpars: 'uniform sampler2D tDessin;', frag: `
-    float m=floor(vAux.x+.5),n=texture2D(uNoise,vL.xz*.7+vL.y*.4).g,a; gAO=vAux.w; gloss=.08; sss=.15;
-    if(m<.5){ N=grain(t_bois,.55,.35,a); vec2 q=vUv; alb=mix(vec3(.23,.15,.085),vec3(.56,.42,.27),a*.7+vAux.y*.35); alb*=.8+.4*n; alb*=.55+.45*smoothstep(.0,.05,min(min(q.x,1.-q.x),min(q.y,1.-q.y))*6.); }
-    else if(m<1.5){ vec3 l=vL*17.; vec2 q=abs(vNl.x)>.6?l.zy:l.xy; vec2 c=floor(q); float s=mod(c.x+c.y,2.); vec2 f=fract(q)-.5; float h=mix(1.-f.y*f.y*3.,1.-f.x*f.x*3.,s); alb=mix(vec3(.36,.25,.12),vec3(.74,.58,.34),h*.75+.3*hash(c.x*7.1+c.y*3.3)-.1)*(.78+.4*n); N=normalize(N+(vM*(abs(vNl.x)>.6?vec3(0.,f.y*(1.-s),f.x*s):vec3(f.x*s,f.y*(1.-s),0.)))*.55); alb*=.55+.45*smoothstep(-.1,.3,h); sss=.5; }
-    else if(m<2.5){ N=grain(t_bois,.8,.5,a); alb=mix(vec3(.20,.135,.08),vec3(.52,.39,.25),a*.8+vAux.y*.2)*(.8+.4*n); }
-    else if(m<3.5){ if(vAux.y<.5){ vec2 q=vUv*vec2(3.,5.); vec2 c=floor(q),f=fract(q)-.5; float an=atan(f.y,f.x),ra=length(f); float fl=step(ra,.30+.10*cos(an*8.)); float co=step(ra,.10); alb=mod(c.x+c.y,2.)<.5?vec3(.66,.10,.07):vec3(.80,.72,.58); vec3 mo=mod(c.x+c.y,2.)<.5?vec3(.86,.78,.64):vec3(.66,.10,.07); alb=mix(alb,mo,fl); alb=mix(alb,vec3(.86,.55,.12),co); } else alb=vec3(.80,.74,.63); float t=texture2D(uNoise,vL.xz*9.).a; alb*=.82+.3*t; sss=.4; gloss=.02; }
-    else if(m<4.5){ N=grain(t_eponge,.9,.12,a); vec3 t1=vAux.y<.2?vec3(.52,.24,.13):vAux.y<.5?vec3(.25,.42,.40):vAux.y<.75?vec3(.70,.50,.30):vec3(.88,.76,.64); alb=t1*(.72+.5*n+.1*a); alb*=.9+.14*sin(vL.y*160.); gloss=.35; }
+    float m=floor(vAux.x+.5),n=texture2D(uNoise,vL.xz*.7+vL.y*.4).g,a; gAO=vAux.w; gloss=.08; sss=.15; vec2 d=dims(),q=vUv*d,ha=floor(vec2(vAux.y*251.+.5)),hs=vec2(hash(ha.x*1.3),hash(ha.x*2.9+7.));
+    if(m<.5){ vec2 l=d; if(d.y>d.x){ q=q.yx; l=d.yx; } vec3 c=pose(t_planche,t_planche_r,q*vec2(.8,1.7)+hs*9.,1.1,N); alb=c*mix(vec3(1.45,1.22,.98),vec3(1.02,.98,.95),vAux.y)*(.80+.45*n)*1.25;
+      vec2 e=min(q,l-q); float us=smoothstep(.0,.014,e.y+(n-.5)*.012); alb*=mix(.42,1.,us); alb=mix(alb,alb*1.5+.03,smoothstep(.030,.012,e.y)*us*.5*n); // bords usés, plus clairs
+      if(l.y>.12){ float cl=length(vec2(e.x-.055,min(abs(e.y-.05),9.))); alb=mix(vec3(.06,.05,.045),alb,smoothstep(.0045,.0075,cl)); alb*=mix(.6,1.,smoothstep(.006,.030,cl)); } gloss=.10; }
+    else if(m<1.5){ alb=pose(t_tresse,t_tresse_r,(d.y>d.x*1.6?q.yx:q)*2.05+hs,1.5,N)*(.80+.40*n); alb=mix(vec3(dot(alb,vec3(.42,.42,.16)))*vec3(1.30,1.0,.62),alb,.40)*2.25+vec3(.052,.038,.018); sss=.45; gloss=.12; alb*=mix(1.,.72,smoothstep(.45,.0,vL.y)*step(0.,vL.y)*n*1.4); }
+    else if(m<2.5){ float cir=max(1.,floor(d.y*2.1+.5)); vec2 z=vec2(vUv.y*d.x,vUv.x);
+      if(d.y>.02&&d.y<.30&&d.x>.4){ // bambou : lisse, doré, un nœud tous les trente centimètres
+        float k=(z.x+hs.x*.3)/.31,f=abs(fract(k)-.5)*2.,no=smoothstep(.90,.96,f); vec3 c=texture2D(t_planche,vec2(z.x*.3,z.y*.10+hs.y)).rgb; alb=mix(vec3(.40,.29,.12),vec3(.56,.44,.21),hash(floor(k)+hs.y*9.))*(.60+.70*c.r); alb*=1.-.55*smoothstep(.965,.995,f); N=bosse(N,vec2(z.x,z.y*d.y),vec3(1.,.5+.35*no*sign(fract(k)-.5),.5),1.); gloss=.55; }
+      else alb=pose(t_planche,t_planche_r,vec2(z.x*.8,z.y*cir*.5+hs.y),1.4,N)*mix(vec3(1.25,1.0,.76),vec3(.95,.88,.80),vAux.y)*(.80+.5*n)*1.12; }
+    else if(m<3.5){ if(vAux.y<.5){ vec2 q=vUv*vec2(3.,5.); vec2 c=floor(q),f=fract(q)-.5; float an=atan(f.y,f.x),ra=length(f); float fl=step(ra,.30+.10*cos(an*8.)); float co=step(ra,.10); alb=mod(c.x+c.y,2.)<.5?vec3(.66,.10,.07):vec3(.80,.72,.58); vec3 mo=mod(c.x+c.y,2.)<.5?vec3(.86,.78,.64):vec3(.66,.10,.07); alb=mix(alb,mo,fl); alb=mix(alb,vec3(.86,.55,.12),co); } else alb=vec3(.80,.74,.63); float t=texture2D(uNoise,vL.xz*9.).a; alb*=.82+.3*t; { vec2 w=vL.xz*3.4; vec3 to=texture2D(t_toile_r,w).rgb; N=bosse(N,w,to,1.2); alb*=.55+.5*to.r; } sss=.4; gloss=.02; }
+    else if(m<4.5){ N=grain(t_roche,1.1,.22,a); vec3 t1=vAux.y<.2?vec3(.52,.24,.13):vAux.y<.5?vec3(.25,.42,.40):vAux.y<.75?vec3(.70,.50,.30):vec3(.88,.76,.64); alb=t1*(.72+.5*n+.1*a); alb*=.95+.07*sin(vL.y*160.); alb=mix(alb,alb*.75+vec3(.13,.12,.10),smoothstep(.50,.78,n)*.6); gloss=.22; }
     else if(m<5.5){ N=grain(t_roche,1.4,.7,a); alb=mix(vec3(.16,.15,.14),vec3(.44,.41,.37),a*.8+vAux.y*.3)*mix(1.,.45,smoothstep(.3,.7,vL.y)*step(.5,n)); }
     else if(m<6.5){ N=grain(t_roche,1.2,.5,a); alb=vec3(.05,.045,.04)+a*.06; float h=step(.59,vL.y)*smoothstep(.36,.08,length(vL.xz-vec2(1.6,-1.38))); emi=h*mix(vec3(.9,.10,.01),vec3(3.6,1.25,.22),pow(a,2.))*(.75+.35*sin(uTime*5.+a*20.)*sin(uTime*3.1+n*9.)); }
     else if(m<7.5){ float f=.9+.1*sin(uTime*7.)*sin(uTime*4.3); alb=vec3(.3,.2,.1); emi=vec3(3.6,1.9,.62)*f*(.25+.75*uFeux[3].w)*(1.-.55*abs(vUv.y-.5)*2.); }
     else if(m<8.5){ alb=texture2D(tDessin,vUv).rgb; alb*=alb; sss=.6; gloss=0.; }
-    else if(m<9.5){ alb=vAux.y>.5?vec3(.75,.16,.08):vec3(.075,.07,.065)+.05*n; gloss=.9; }
+    else if(m<9.5){ if(vAux.y>.5){ alb=vec3(.75,.16,.08); gloss=.9; } else { vec3 c=pose3(t_metal,t_metal_r,2.6,1.2,N); alb=mix(vec3(dot(c,vec3(.4,.4,.2)))*.34,c*.30,.35)+.012; gloss=1.1; } }
     else if(m>10.5){ alb=vec3(.10,.20,.24); gloss=3.; emi=uSkyHor*.10; }
-    else { N=grain(t_bois,2.2,.5,a); alb=mix(vec3(.17,.10,.05),vec3(.42,.28,.15),a); }` });
+    else { alb=pose3(t_planche,t_planche_r,3.4,1.2,N)*vec3(.95,.62,.36); }` });
   const mat = matiere(tex);
   for (const g of [flat, round]) { const m = new THREE.Mesh(g, mat); m.position.set(X0, Y0, Z0); m.frustumCulled = false; m.userData.carte = 2; scene.add(m); }
   // le carnet : un objet à part, il disparaît quand on le prend
@@ -152,7 +157,7 @@ function toit() {
   rang(3.95, 0, 2.55, 1.98, 0, 7, 0.02); rang(2.56, 1.9, 2.12, 4.3, 0, 6, 0); rang(3.95, 0, 1.92, -2.85, 1, 9, 0.02);
   b.tube([-3.1, -1.5, 0, 1.5, 3.1].map((x) => [x, 4.02, 0]), () => 0.16, 12, () => [0.9, 0.5, 2, 1]);
   const coupe = 'if(vAux.z<1.5&&vUv.y>.62&&texture2D(uNoise,vec2(vUv.x*9.+vAux.x*3.,.3)).a*.75+hash(floor(vUv.x*420.)+vAux.x*31.)*.35>1.62-vUv.y*1.02) discard;';
-  const m = new THREE.Mesh(b.build(), seaMat({ cut: coupe, frag: `${coupe} float f=texture2D(uNoise,vec2(vUv.x*14.+vAux.x*5.,vUv.y*.35)).b,g=texture2D(uNoise,vec2(vUv.x*47.,vUv.y*.6+vAux.x)).a; float br=fract(vUv.x*210.+g*2.); alb=mix(vec3(.24,.16,.075),vec3(.66,.50,.27),f*.55+g*.45); alb*=.62+.5*br; alb*=mix(.55,1.1,vUv.y); alb=mix(alb,vec3(.30,.31,.13),smoothstep(.55,.75,texture2D(uNoise,vL.xz*.3).r)*.35); N=normalize(N+vec3((br-.5)*.9,0.,(g-.5)*.5)); if(!gl_FrontFacing||N.y<0.) alb*=.62; gloss=.06; sss=.35;` }));
+  const m = new THREE.Mesh(b.build(), seaMat({ cut: coupe, frag: `${coupe} vec2 q=vAux.z>1.5?vec2(vUv.y*5.,vUv.x*1.1):vec2(vUv.x*5.2+vAux.x*3.7,vUv.y*.30+floor(vAux.x*9.+.5)*.111+vAux.x*.02); float g=texture2D(uNoise,vL.xz*.3).r; alb=pose(t_chaume,t_chaume_r,q,1.6,N)*1.35; alb=mix(alb,alb*vec3(.62,.72,.46),smoothstep(.48,.72,g)*.6); alb=mix(alb,vec3(dot(alb,vec3(.4,.4,.2)))*vec3(1.05,1.03,1.),.30); alb*=mix(.62,1.12,vUv.y); if(!gl_FrontFacing||N.y<0.) alb*=.7; gloss=.06; sss=.35;` }));
   m.position.set(X0, Y0, Z0); m.frustumCulled = false; return m;
 }
 

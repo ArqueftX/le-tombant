@@ -60,8 +60,11 @@ export function noiseTexture(size = 256) {
 
 // Accumulateur de maillage. Chaque sommet porte uv (motif) et aux (4 valeurs libres :
 // x = nageoire ou pièce, y = souplesse, z et w = au choix de l'espèce).
+// Deux longueurs en mètres rangées dans un seul nombre : le shader s'en sert pour poser une matière à la bonne échelle.
+export const pack = (a, b) => Math.floor(a * 100) + clamp(b / 16, 0.01, 0.99);
 export class Build {
-  constructor() { this.p = []; this.u = []; this.a = []; this.i = []; }
+  // mes : les tubes notent leur longueur et leur tour dans aux.z
+  constructor(mes = false) { this.p = []; this.u = []; this.a = []; this.i = []; this.mes = mes; }
   get n() { return this.p.length / 3; }
   // f(u, v) renvoie [x, y, z, uvx, uvy, a0, a1, a2, a3]
   grid(nu, nv, f) {
@@ -85,9 +88,10 @@ export class Build {
     let nor = new THREE.Vector3(1, 0, 0);
     if (Math.abs(tan[0].x) > 0.8) nor.set(0, 0, 1);
     const fr = tan.map((t) => { nor = nor.clone().addScaledVector(t, -nor.dot(t)).normalize(); return [nor, new THREE.Vector3().crossVectors(t, nor)]; });
+    const long = this.mes ? V.reduce((s, p, i) => s + (i ? p.distanceTo(V[i - 1]) : 0), 0) : 0, pk = this.mes ? pack(long, rad(0.5, 0) * 6.2832) : 0, au = this.mes ? (v) => { const q = [...aux(v)]; q[0] ??= 0; q[1] ??= 0; q[2] = q[2] || pk; return q; } : aux;
     return this.grid(sides, n, (u, v) => {
       const i = Math.round(v * n), r = rad(v, u), c = Math.cos(u * 6.2832) * r, s = Math.sin(u * 6.2832) * r, [N, B] = fr[i], P = V[i];
-      return [P.x + N.x * c + B.x * s, P.y + N.y * c + B.y * s, P.z + N.z * c + B.z * s, u, v, ...aux(v)];
+      return [P.x + N.x * c + B.x * s, P.y + N.y * c + B.y * s, P.z + N.z * c + B.z * s, u, v, ...au(v)];
     });
   }
   ball(x, y, z, rx, ry, rz, nu = 8, nv = 6, aux = []) {

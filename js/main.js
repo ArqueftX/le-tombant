@@ -181,7 +181,7 @@ function lecture(dt) {
 }
 let hover = V();
 function view(dt) {
-  if (cine.on) cine.cadre(cam);
+  if (cine.on) { cine.cadre(cam); KR.cadre(cam, time); }
   else if (playing && me.mode === 'marche') { cam.position.copy(me.p); cam.rotation.set(me.pitch, me.yaw, roll); }
   else if (playing && me.mode === 'barre') { cam.position.copy(me.p); const g = P.mesh.rotation, d = me.yaw - P.yaw - Math.PI; cam.rotation.set(me.pitch - (calm ? 0 : g.x * 0.35 * Math.cos(d)), me.yaw, calm ? 0 : -g.z * 0.6 * Math.cos(d)); KR.cadre(cam, time); }
   else if (playing) { cam.position.copy(me.p); if (!calm) { cam.position.y += Math.sin(time * 0.8) * 0.035; cam.position.addScaledVector(rt, Math.sin(time * 0.55) * 0.03); } cam.rotation.set(me.pitch, me.yaw, roll); }
@@ -304,10 +304,11 @@ function hud(dt) {
 /* ---------- boucle ---------- */
 const lastCull = V(9999, 0, 0); let camp = 0;
 function step(dt) {
+  if (KR.actif) dt *= KR.ral; // le ralenti de la scène filmée
   time += dt; auBord(dt); const sp = bouge(dt); setHour(hour, 1 - Math.exp(-dt * 0.9), sea); if (KR.actif) KR.ciel(dt, cam); else U.uNuage.value += dt * 0.0011; cine.step(dt); view(dt); { const l = U.uFeux.value[3]; l.w = (0.22 + 0.12 * smooth(0, 0.04, U.uNight.value) + 0.55 * smooth(0.05, 0.8, U.uNight.value)) * (0.93 + 0.07 * Math.sin(time * 7) * Math.sin(time * 4.3)); } const p = cam.position;
   A.step(dt, playing ? p : tmp.set(p.x, 14, p.z), time); D.step(dt, time, p); D.S.material.uniforms.uStir.value = stir;
   if (lastCull.distanceTo(p) > 3) { lastCull.copy(p); F.cull(p, ...(save.q === 'leger' ? [0.6, 0.35] : save.q === 'max' ? [1.35, 2] : scale < 0.55 ? [0.6, 0.35] : scale < 0.75 ? [0.75, 0.55] : scale < 0.95 ? [0.9, 0.75] : [1, 1])); }
-  if (playing) { gaze(dt); J.step(dt, cam); KR.step(dt, cam); hud(dt); lecture(dt); J.livre.step(dt, cam, calm); sea.uF.uFade.value = Math.max(0, 1 - Math.max(J.fondu, cine.noir, KR.noir)); sea.uF.uAlerte.value = J.actif ? J.alerte : KR.alerte; root.classList.toggle('lecture', !!J.recitOuvert); const s = p.z - edge(p.x); sound.step(dt, { depth: Math.max(0, -p.y), under: me.under, speed: sp, whale: A.whales[0].p.distanceTo(p), reef: smooth(-85, -40, s) * smooth(25, -2, s) * smooth(-40, -14, p.y), night: hour === 2 || KR.actif, muet: KR.muet, peur: KR.actif ? KR.peur : 0, terre: me.mode === 'marche' ? (dedans(p) ? 0.35 : 0.8) : 1 }); }
+  if (playing) { gaze(dt); J.step(dt, cam); KR.step(dt, cam); hud(dt); lecture(dt); J.livre.step(dt, cam, calm); sea.uF.uFade.value = Math.max(0, 1 - Math.max(J.fondu, cine.noir, KR.noir)); sea.uF.uAlerte.value = KR.actif ? KR.alerte : J.actif ? J.alerte : 0; root.classList.toggle('lecture', !!J.recitOuvert); const s = p.z - edge(p.x); sound.step(dt, { depth: Math.max(0, -p.y), under: me.under, speed: sp, whale: A.whales[0].p.distanceTo(p), reef: smooth(-85, -40, s) * smooth(25, -2, s) * smooth(-40, -14, p.y), night: hour === 2 || KR.actif, muet: KR.muet, peur: KR.actif ? KR.peur : 0, terre: me.mode === 'marche' ? (dedans(p) ? 0.35 : 0.8) : 1 }); }
 }
 let last = 0, auto = true, tIps = 0, nIps = 0, tAuto = 20;
 // Téléphone tenu debout : le jeu attend qu'on le tourne, ou qu'on choisisse de jouer comme ça.
@@ -326,7 +327,7 @@ function dive(mode, nouveau) {
 startBtn.addEventListener('click', () => choix(true)); $('bCalme').addEventListener('click', () => dive('balade')); $('bKraken').addEventListener('click', () => dive('kraken')); $('bMenuR').addEventListener('click', () => choix(false));
 // La balade libre se fait au calme, ou de nuit avec le kraken.
 function choix(v) { $('mBase').hidden = v; $('mChoix').hidden = !v; (v ? $('bCalme') : $('histoire').disabled ? startBtn : $('histoire')).focus({ preventScroll: true }); }
-$('kReprendre').addEventListener('click', () => { const r = { bras: 'bras', tete: 'tete', noir: 'noir' }[KR.reprise] || 'bras'; J.fondu = 1; KR.commence(r); monter(); lastCull.set(9999, 0, 0); reprend(); }); $('kMenu').addEventListener('click', () => retourMenu()); $('histoire').addEventListener('click', () => dive('histoire', !save.h || !save.h.carnet));
+$('kReprendre').addEventListener('click', () => { const r = { bras: 'bras', tete: 'tete', noir: 'noir' }[KR.reprise] || 'bras'; J.fondu = 1; KR.commence(r, KR.conte); monter(); lastCull.set(9999, 0, 0); reprend(); }); $('kMenu').addEventListener('click', () => retourMenu()); $('histoire').addEventListener('click', () => dive('histoire', !save.h || !save.h.carnet));
 let sur2 = 0; $('recommencer').addEventListener('click', (e) => { if (!sur2) { sur2 = 1; e.target.textContent = 'Tout reprendre à zéro ?'; setTimeout(() => { sur2 = 0; $('recommencer').textContent = 'Recommencer l’histoire'; }, 3500); return; } dive('histoire', true); });
 $('retourMenu').addEventListener('click', () => { retourMenu(); }); function retourMenu() { J.range(); J.livre.cache(); lis = 0; sea.uF.uLire.value = 0; parties.auto(true); parties.tN = 0; parties.monte('auto'); playing = false; open(null); J.enMer = false; J.inviter(null); J.quitte(); KR.adieu = 0; KR.partent(); if (KR.actif) { KR.quitte(); me.torchOn = false; $('bLampe').setAttribute('aria-pressed', false); pickHour(clamp(save.heure | 0, 0, 2)); setHour(hour, 1, sea); } rends(); store(); me.p.set(-2, 0, -2); me.yaw = 0.1; me.pitch = -0.07; me.v.set(0, 0, 0); J.v.mesh.visible = false; avis.vide(); vis.classList.remove('vu'); sea.uF.uFade.value = 1; sea.uF.uAlerte.value = 0; F.cull(me.p); accueil(); }
 function ouvreParties() { if (playing && !J.actif) { tip('La balade libre n’a rien à sauvegarder, à part le carnet.', 3, VITE); return; } parties.liste(); open('parties'); }

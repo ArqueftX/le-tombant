@@ -5,21 +5,28 @@ export const MOT = { titre: 'Un mot glissé dans le carnet', texte: ['La pirogue
 // Quatre pages, quatre notes. Mises bout à bout, elles forment le chant de Lune.
 export const PAGES = [
   { titre: 'Première page', texte: ['J’avais neuf ans quand je l’ai entendue. Quatre notes, toujours les mêmes, et puis plus rien.', 'J’ai cru que c’était la mer qui chantait. C’était une baleine. Je l’ai appelée Lune.'] },
-  { titre: 'Deuxième page', texte: ['Lune revenait chaque hiver. Elle passait au-dessus de l’épave, je descendais avec ma corde et mes cailloux, et on se regardait.', 'Je ne savais pas quoi lui dire, alors je sifflais son chant, un peu faux. Elle attendait toujours que j’aie fini.'] },
+  { titre: 'Deuxième page', texte: ['Lune revenait chaque hiver. Elle passait au-dessus de l’épave, je descendais avec ma corde et mes cailloux, et on se regardait.', 'Je ne savais pas quoi lui dire, alors je sifflais son chant, un peu faux. Elle attendait toujours que j’aie fini.', 'Ce n’est pas une tempête qui a couché ce bateau. Une nuit, quelque chose est monté d’en bas. J’ai sifflé, et Lune est venue se mettre entre nous. Elle en a gardé des ronds sur la peau.'] },
   { titre: 'Troisième page', texte: ['Cette année, elle est venue avec un petit. Il a une tache blanche sur la queue, en forme de virgule.', 'Lune nageait lentement. Elle était très vieille, et moi aussi. Je crois qu’elle voulait me le montrer.'] },
-  { titre: 'Quatrième page', texte: ['J’ai lesté cette bouteille et je l’ai laissée tomber là où Lune s’est endormie. Si tu la lis, c’est que tu l’as trouvée.', 'Ne sois pas triste trop longtemps. Une baleine qui s’endort au fond nourrit la mer pendant des dizaines d’années. Tout ce qui brille ici, c’est encore un peu elle.'] },
+  { titre: 'Quatrième page', texte: ['J’ai lesté cette bouteille et je l’ai laissée tomber là où Lune s’est endormie. Si tu la lis, c’est que tu l’as trouvée.', 'Ne sois pas triste trop longtemps. Une baleine qui s’endort au fond nourrit la mer pendant des dizaines d’années. Tout ce qui brille ici, c’est encore un peu elle.', 'Et si un soir tu as peur en mer, siffle.'] },
   { titre: 'Dernière page du carnet', texte: ['Un point, c’est quand l’histoire s’arrête.', 'Une virgule, c’est quand elle reprend son souffle.'] },
 ];
 export const NUIT = ['Cette nuit-là, Virgule a dormi devant la plage.', 'De temps en temps il soufflait, comme pour vérifier que j’étais là.'];
-export const FIN = ['Virgule, baleine à bosse.', 'Vu pour la dernière fois au coucher du soleil, cap au large, avec les siens.'];
+export const FIN = ['Virgule, baleine à bosse.', 'Vu pour la dernière fois au lever du soleil, cap au large, avec les siens.'];
 // Le carnet : la page que Mamé n'a pas finie, et ce qu'on écrit en face, au fil de l'histoire.
 export const MAME_FIN = ['Ce soir, quelqu’un est venu jusqu’au ponton. Quelqu’un de tout petit, et tout seul.', 'Il ne tient pas en place. Je le dessine vite, avant qu’il'];
 export const VIRGULE = ['Pris dans un vieux filet, dans le lagon. Le dessin que Mamé n’a jamais fini, c’était lui.', 'C’est le petit de Lune.', FIN[1]];
 export const CREDIT = ['Le Tombant', 'Certains soirs, si tu siffles, on te répond.'];
+// La nuit du large, quand la bête monte. Le mode Kraken garde ses propres phrases, dans kraken.js.
+export const LARGE = 'Le vent nous a poussés au large.';
+export const TEMPETE = {
+  lieu: 'Au large du tombant', vent: 'Le vent se lève d’un coup.', perdue: 'On ne voit plus l’île. Virgule reste collé à la coque.', vol: 'Un cri. Virgule !', rendu: 'Il file se cacher sous la coque.', siffle: 'Mamé l’avait écrit : si tu as peur en mer, siffle.',
+  reponse: 'Quatre notes, plus graves, de très loin. Quelqu’un d’autre connaît la chanson.', aube: 'Le jour se lève. Ils sont trois, et ils tournent autour de Virgule.',
+};
 export const DIRE = {
   cri: 'Un petit cri, quelque part dans le lagon.', filet: 'Un baleineau, pris dans un vieux filet.', libre: 'Il a une tache blanche sur la queue, en forme de virgule. Virgule, donc.',
   suivre: 'Il s’éloigne, puis se retourne. Il veut que tu le suives.', limite: 'Virgule ne descend pas plus bas. Il t’attend.', retour: 'Virgule t’a attendu.',
-  petit: 'Lune, c’était sa mère.', lune: 'C’est elle.', repond: 'Les quatre notes descendent dans le noir. Et le noir répond.', souffles: 'Au loin, trois souffles.',
+  petit: 'Lune, c’était sa mère.', lune: 'C’est elle.', repond: 'Les quatre notes descendent dans le noir. Et le noir répond.',
+  ronds: 'Des ronds, partout sur les planches. Gros comme des assiettes.', eveil: 'Ce n’est pas Lune qui a répondu.', rode: 'Quelque chose remonte avec toi.', nuit: 'Le ciel est devenu noir d’un coup. Virgule ne quitte plus la pirogue.', venus: 'Ils sont venus pour lui.',
   autres: 'Quatre notes, plus graves, de très loin. Quelqu’un d’autre connaît la chanson.', hesite: 'Il les regarde. Il te regarde.', front: 'Il revient une fois. Il pose son front contre ta main.', part: 'Et puis il s’en va.',
   noyade: 'Quelque chose te pousse vers le haut.', corde: 'La corde de Mamé te ramène à la pirogue.', recif: 'Le récif. Mamé jetait toujours l’ancre ici.',
 };

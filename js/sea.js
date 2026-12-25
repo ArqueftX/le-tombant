@@ -12,7 +12,7 @@ export const U = {
   uTorchDir: u(V3(0, 0, -1)), uPlayer: u(V3(0, 0, 0)),
   uCaust: u(null), uNoise: u(null), uOmbA: u(null), uOmbB: u(null), uOmbMA: u(new THREE.Matrix4()), uOmbMB: u(new THREE.Matrix4()), uOmb: u(1), uFete: u(new THREE.Vector4(0, 0, 0, 0)), uSillage: u(new THREE.Vector4(0, 0, 0, 0)), uGene: u(1), uOnde: u(new THREE.Vector4(0, 0, 0, -1)), uFeux: u([0, 1, 2, 3].map(() => new THREE.Vector4(0, 999, 0, 0))), uHMap: u(null), uHBox: u(new THREE.Vector4(-320, -320, 640, 640)),
   // tempête : force (0..1), hauteur des grandes vagues (m), dérive des nuages, éclair (direction, force), écume autour de ce qui sort de l'eau
-  uCoque: u(1), uOrage: u(0), uGros: u(0), uNuage: u(0), uEclair: u(new THREE.Vector4(0, 1, 0, 0)), uRemous: u(Array.from({ length: 9 }, () => new THREE.Vector4(0, 0, 0, 0))),
+  uCoque: u(1), uOrage: u(0), uGros: u(0), uNuage: u(0), uEclair: u(new THREE.Vector4(0, 1, 0, 0)), uRemous: u(Array.from({ length: 9 }, () => new THREE.Vector4(0, 0, 0, 0))), uBosse: u(new THREE.Vector4(0, 0, 9, 0)), uAnneau: u(new THREE.Vector4(0, 0, 0, 0)),
 };
 // Sur téléphone, on garde les mêmes images avec moins de calculs par point.
 export const MINI = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
@@ -22,15 +22,19 @@ export const HEAD = /* glsl */ `${MINI ? '#define LEGER\n' : ''}
 precision highp float;
 uniform float uTime,uWaterY,uTorch,uNight,uOut,uSil;
 uniform vec3 uSunDir,uSunRefr,uSunCol,uAmb,uSkyTop,uSkyHor,uCloud,uWater,uKd,uKc,uTorchDir,uPlayer;
-uniform vec4 uHBox,uFete,uFeux[4],uSillage,uOnde,uEclair; uniform float uGene,uOrage,uGros,uNuage,uCoque;
+uniform vec4 uHBox,uFete,uFeux[4],uSillage,uOnde,uEclair,uBosse,uAnneau; uniform float uGene,uOrage,uGros,uNuage,uCoque;
 uniform sampler2D uCaust,uNoise,uHMap;
+uniform sampler2D t_planche,t_planche_r,t_tresse,t_tresse_r,t_chaume,t_chaume_r,t_ecorce,t_ecorce_r,t_metal,t_metal_r,t_herbe,t_herbe_r,t_feuille,t_feuille_r,t_toile_r,t_palme;
 uniform sampler2D t_roche,t_sable,t_polype,t_meandre,t_eponge,t_ecaille,t_peau,t_bois,t_croute,t_croute_r;
 float ground(vec2 p){ return texture2D(uHMap,(p-uHBox.xy)/uHBox.zw).r; }
 float hash(float n){ return fract(sin(n*127.1)*43758.5453); }
 // Les grandes vagues de tempête : trois trains, xy = pente, z = hauteur. Elles s'éteignent avant le récif.
 vec3 houle(vec2 p){ if(uGros<.01) return vec3(0.); vec3 r=vec3(0.);
   ${[0, 1, 2].map((i) => `{ float x=dot(p,vec2(${GROS[i][0].toFixed(5)},${GROS[i][1].toFixed(5)}))+uTime*${GROS[i][2].toFixed(5)},w=exp(sin(x)-1.)*${GROS[i][3].toFixed(3)}; r+=vec3(vec2(${GROS[i][0].toFixed(5)},${GROS[i][1].toFixed(5)})*w*cos(x),w-${(0.466 * GROS[i][3]).toFixed(5)}); }`).join(' ')}
-  return r*uGros*1.2*smoothstep(-95.,10.,p.y); }
+  r*=uGros*1.2*smoothstep(-95.,10.,p.y);
+  if(abs(uBosse.w)>.004){ vec2 d=p-uBosse.xy; float k=1./(uBosse.z*uBosse.z),e=uBosse.w*exp(-dot(d,d)*k); r+=vec3(-2.*k*e*d,e); } // l'eau que la bête soulève en montant
+  if(uAnneau.w>.004){ vec2 d=p-uAnneau.xy; float l=length(d)+1e-3,x=(l-uAnneau.z)/2.6,e=uAnneau.w*exp(-x*x); r+=vec3(-.769*x*e*d/l,e); } // la vague ronde d'une chute
+  return r; }
 `;
 // Même calcul que waveHeight() plus bas : la houle vue et la houle sentie sont la même.
 export const WAVE = /* glsl */ `
@@ -57,7 +61,7 @@ export function waveHeight(x, z, t) {
     s += a; a *= 0.79; f *= 1.31; an += 2.39996;
   }
   h = (h / s - 0.466) * 0.95; const G = U.uGros.value; if (G < 0.01) return h;
-  let q = 0; for (const [kx, kz, w, p] of GROS) q += (Math.exp(Math.sin(kx * x + kz * z + w * t) - 1) - 0.466) * p; const e = Math.min(1, Math.max(0, (z + 95) / 105)); return h + q * G * 1.2 * e * e * (3 - 2 * e);
+  let q = 0; for (const [kx, kz, w, p] of GROS) q += (Math.exp(Math.sin(kx * x + kz * z + w * t) - 1) - 0.466) * p; const e = Math.min(1, Math.max(0, (z + 95) / 105)); h += q * G * 1.2 * e * e * (3 - 2 * e); const B = U.uBosse.value, A = U.uAnneau.value; if (Math.abs(B.w) > 0.004) h += B.w * Math.exp(-((x - B.x) ** 2 + (z - B.y) ** 2) / (B.z * B.z)); if (A.w > 0.004) h += A.w * Math.exp(-(((Math.hypot(x - A.x, z - A.y) - A.z) / 2.6) ** 2)); return h;
 }
 export const LIGHT = /* glsl */ `
 #define PORT .34
@@ -204,6 +208,14 @@ export function seaMat({ vpars = '', local = '', world = '', fpars = '', frag = 
       varying vec3 vP,vN,vL,vTint,vNl; varying mat3 vM; varying vec2 vUv; varying vec4 vAux,vI;
       // relief collé à l'objet : on perturbe la normale locale puis on la tourne avec lui
       vec3 grain(sampler2D t,float s,float k,out float a){ vec3 n=relief(t,vL*s,normalize(vNl),k,a); return normalize(vM*n)*(gl_FrontFacing?1.:-1.); }
+      // matière posée selon des coordonnées en mètres : le relief se passe de tangentes, il lit la pente des coordonnées à l'écran
+      vec3 bosse(vec3 n,vec2 uv,vec3 r,float k){ vec3 a=dFdx(vP),b=dFdy(vP),p=cross(b,n),q=cross(n,a); vec2 c=dFdx(uv),d=dFdy(uv); vec3 T=p*c.x+q*d.x,B=p*c.y+q*d.y; float m=inversesqrt(max(dot(T,T),dot(B,B))+1e-20); vec2 g=(r.yz*2.-1.)*k; return normalize((T*g.x+B*g.y)*m+n*sqrt(max(1.-dot(g,g),.04))); }
+      vec3 pose(sampler2D c,sampler2D r,vec2 uv,float k,inout vec3 n){ vec3 q=texture2D(r,uv).rgb,a=texture2D(c,uv).rgb; n=bosse(n,uv,q,k); gAO*=mix(1.,q.r,.85); return a*a; }
+      // la même, projetée sur trois plans, dans le repère de l'objet
+      vec3 pose3(sampler2D c,sampler2D r,float s,float k,inout vec3 n){ vec3 b=pow(abs(normalize(vNl)),vec3(5.)); b/=b.x+b.y+b.z; vec3 q=vL*s,rx=texture2D(r,q.zy).rgb,ry=texture2D(r,q.xz).rgb,rz=texture2D(r,q.xy).rgb,a=texture2D(c,q.zy).rgb*b.x+texture2D(c,q.xz).rgb*b.y+texture2D(c,q.xy).rgb*b.z; vec3 g=vec3(0.,rx.b-.5,rx.g-.5)*b.x+vec3(ry.g-.5,0.,ry.b-.5)*b.y+vec3(rz.g-.5,rz.b-.5,0.)*b.z; n=normalize(n+vM*g*2.*k); gAO*=mix(1.,rx.r*b.x+ry.r*b.y+rz.r*b.z,.85); return a*a; }
+      vec2 dims(){ return vec2(floor(vAux.z)*.01,fract(vAux.z)*16.); } // longueurs rangées par pack()
+      // corde torsadée : x le long (m), y autour (0..1)
+      vec3 corde(vec2 q,float pas,inout vec3 n){ float t=fract(q.x/pas+q.y*2.)-.5,b=sqrt(max(1.-t*t*3.6,0.)),fi=texture2D(uNoise,vec2(q.x*40.+q.y*3.,q.y*1.7)).a; n=bosse(n,q*vec2(1.,.1),vec3(1.,.5+t*.62,.5+t*.25),1.); gAO*=.25+.75*b; return mix(vec3(.24,.16,.08),vec3(.74,.60,.38),fi*.6+b*.35)*(.55+.45*b); }
       ${fpars}
       void main(){
         vec3 P=vP,N=normalize(vN); if(!gl_FrontFacing) N=-N;
@@ -303,6 +315,7 @@ function surface() {
           if(uGros>.01){ // crêtes blanches, traînées dans le vent, bouillons
             vec2 vq=vP.xz*mat2(.32,-.95,.95,.32); float tr=texture2D(uNoise,vq*vec2(.045,.21)+uTime*vec2(.0,.02)).g*.62+texture2D(uNoise,vq*vec2(.16,.62)).b*.38,cr=gr.z/uGros;
             fo=clamp(fo+uOrage*(smoothstep(.30,.86,cr+(tr-.5)*.9)*smoothstep(.40,.62,tr)*.95+smoothstep(.60,.80,tr)*.30),0.,1.);
+            if(uAnneau.w>.01){ float e=abs(length(vP.xz-uAnneau.xy)-uAnneau.z)/2.8; if(e<1.) fo=clamp(fo+min(uAnneau.w,1.)*(1.-e)*smoothstep(.40,.70,tr+.16)*1.1,0.,1.); }
             for(int i=0;i<9;i++){ if(uRemous[i].w<.01) continue; float e=length(vP.xz-uRemous[i].xy)/uRemous[i].z; if(e<1.) fo=clamp(fo+uRemous[i].w*smoothstep(1.,.35,e)*smoothstep(.40,.70,tr+.20*(1.-e))*1.2,0.,1.); }
             fo*=smoothstep(230.,50.,D); }
           if(uSillage.w>.4){ vec2 q=vP.xz-uSillage.xy; float cs=cos(uSillage.z),sn=sin(uSillage.z),al=3.6-(q.x*sn+q.y*cs),la=abs(q.x*cs-q.y*sn),sp=uSillage.w; if(al>0.&&al<60.&&la<14.){ float br=smoothstep(.55+al*.03,.0,abs(la-.25-al*.17)),mi=smoothstep(.75+al*.02,.0,la)*smoothstep(5.,8.,al); fo=clamp(fo+(br*.75+mi*.9)*smoothstep(.0,1.2,al)*exp(-al/(2.+sp*2.1))*smoothstep(.4,4.,sp)*smoothstep(.62,.36,ns*.7+texture2D(uNoise,vP.xz*.8).a*.35)*1.5,0.,1.); } }
