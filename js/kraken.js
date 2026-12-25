@@ -38,6 +38,8 @@ export class Kraken {
   // La nuit est passée : on rend la mer, la balade continue.
   termine() { this.fini = true; this.adieu = 26; this.quitte(); }
   partent() { this.adieu = 0; for (const w of this.J.troupe) { w.mesh.visible = false; w.haut = undefined; } }
+  // Au chargement : tout montrer une fois, pour que la carte graphique ait déjà préparé la bête et l'orage. Sinon l'image se fige à leur entrée.
+  montre(v) { const L = [...this.bete.bras.map((b) => b.mesh), this.bete.tete.g, this.o.eau, this.o.trait, this.lant, this.lueur, ...this.J.troupe.map((w) => w.mesh)]; if (v) { this.vis = L.map((o) => o.visible); for (const o of L) o.visible = true; } else L.forEach((o, i) => { o.visible = this.vis[i]; }); }
   phase(n) { this.ph = n; this.T = 0; this.prog = []; this['v_' + n]?.(); this.prog.sort((a, b) => a[0] - b[0]); }
   a(t, f) { this.prog.push([t, f]); }
   but(t) { $('objTexte').textContent = t; $('objTouche').hidden = true; $('objectif').classList.toggle('vide', !t); }
@@ -98,8 +100,8 @@ export class Kraken {
     if (this.dehors) { this.tPause = this.vague < 1 ? 2.6 : 2.0; if (this.vague === 0 && this.T > 26 && !this.aide) { this.aide = 1; this.tip('Garde le bras au centre de l’image, lampe allumée.', 5); } return; } if ((this.tPause -= dt) > 0) return; this.vague++; const w = this.vague, dv = Math.sin(this.vue - this.P.yaw) > 0 ? 1 : -1;
     if (w === 0) { this.lance('serre', dv, 1.35); this.plus(1.3, () => this.tip('Braque la lampe dessus et tiens bon. La lumière le brûle.', 6, { vite: true })); }
     else if (w === 1) { this.lance('serre', -dv, -2.75); this.plus(2.2, () => this.dit(MOTS.derriere, 2.6)); }
-    else if (w === 2) { this.lance('frappe', dv, 0.6); this.plus(1.1, () => this.lance('serre', -dv, 1.6)); }
-    else if (w === 3) { this.dit(MOTS.plus, 2.6); this.lance('frappe', -dv, 1.4); this.plus(1.6, () => this.lance('frappe', dv, 0.2)); this.plus(3.4, () => this.lance('serre', dv, -2.7)); }
+    else if (w === 2) { this.lance('frappe', dv, -0.55); this.plus(1.1, () => this.lance('serre', -dv, 1.6)); }
+    else if (w === 3) { this.dit(MOTS.plus, 2.6); this.lance('frappe', -dv, 2.1); this.plus(1.6, () => this.lance('frappe', dv, -0.6)); this.plus(3.4, () => this.lance('serre', dv, -2.7)); }
     else this.phase('tete');
   }
   v_tete() { this.montreCoque(true); this.coups = 0; this.sousEau = true; this.delai = 2.3; this.but(''); this.peur = 0.9; this.tBras = 9; this.o.auto = false; this.vise0 = this.vue + 0.25; this.a(2.4, () => this.surgit(this.vise0)); this.a(4.9, () => this.dit(MOTS.oeil, 2.2)); this.a(6, () => this.but(BUT.oeil)); }
@@ -108,7 +110,7 @@ export class Kraken {
     const T = this.bete.tete; if (this.sousEau) return; this.tO += dt; this.tenue = 0.85; T.ouvre = this.tO > 0 && this.tO < 6.5 ? 1 : 0; if (this.tO > 9.2) this.tO = 0; if (this.tO > 0 && this.tO < dt * 1.5) this.sound.ventouse(0.7, this.cote(T.p));
     if (T.uO.uOuv.value > 0.45 && T.y > -4 && this.tO > 0.9) { const L = this.me.torch > 0.3 && this.lampe ? T.vise(this.oeil, this.regard) : 0; T.chaud = clamp(T.chaud + dt * (L > 0.35 ? L / 2.3 : -0.25), 0, 1.02); } T.uO.uPup.value += (1 - T.chaud * 0.9 - T.uO.uPup.value) * Math.min(1, dt * 6);
     if (T.chaud >= 1) { this.coups++; T.chaud = 0; T.vmal = 1; T.ouvre = 0; this.sousEau = true; this.sound.rugit(1.1); this.sound.crie(1.3, this.cote(T.p)); this.secoue(0.9); T.incl = -0.35; T.vy = -14; T.r = 1.5; this.gerbe(T.p.x, T.p.z, 3); this.o.eclair(undefined, 0.8, 600, true, this.cam); if (this.coups >= 3) { for (const b of this.bete.bras) if (b.etat !== 'cache') b.dans('fuit'); this.plus(3.2, () => this.phase('noir')); return; } const az = this.vue + [0, 2.3, -2.0][this.coups]; this.plus(3.4, () => this.surgit(az)); this.tBras = 1.5; }
-    if ((this.tBras -= dt) < 0) { this.tBras = 7.5 - this.coups; const n = this.bete.bras.filter((b) => b.etat !== 'cache').length; if (n < 2) { const s = Math.random() < 0.5 ? 1 : -1; this.lance(Math.random() < 0.45 ? 'frappe' : 'serre', s, [1.4, -2.7, 0.4][Math.random() * 3 | 0]); } }
+    if ((this.tBras -= dt) < 0) { this.tBras = 7.5 - this.coups; const n = this.bete.bras.filter((b) => b.etat !== 'cache').length; if (n < 2) { const s = Math.random() < 0.5 ? 1 : -1; this.lance(Math.random() < 0.45 ? 'frappe' : 'serre', s, [2.0, -2.7, -0.5][Math.random() * 3 | 0]); } }
   }
   // Le silence, le noir, l'œil tout près. Il ne reste qu'à siffler.
   v_noir() {

@@ -52,7 +52,7 @@ async function load() {
   KR = J.kr = new Kraken({ scene, sea, sound, P, J, me, D, A, avis, tip, place, calm, doigt: touch, appris: (k) => appris(k), temps: () => time, heure: (i, net) => { pickHour(i); if (net) setHour(i, 1, sea); }, torche: (v, muet) => { if (me.torchOn !== v) { me.torchOn = v; $('bLampe').setAttribute('aria-pressed', v); if (!muet && sound.ctx) sound.tone(1900, 0.03, 0.05, 'square', sound.master); } }, fin: () => { rends(); $('kReprendre').focus({ preventScroll: true }); } });
   J.surEtape = () => surEtape(); J.lu = (d) => lu(d); J.trouve = () => trouve(); A.ports.virgule = { geo: G.virgule[0], mat: J.v.mat, yaw: 0.62 }; parties = new Parties({ save, disque: !!APP, garde: store, pret: () => J.range(), photo: vignette, fichier: enregistre, sort: () => { if (playing) { retourMenu(); open('parties'); } }, enJeu: () => playing && J.actif, accueille, change: () => { if (!playing && ready) accueil(); }, charge: (h) => { /* on repart du menu */ if (playing) { playing = false; J.enMer = false; J.quitte(); } save.h = accueille(h); store(); open(null); accueil(); dive('histoire'); } });
   size(); setHour(hour, 1, sea); F.cull(me.p); await tick(0.9); startBtn.textContent = 'Préparation des images, plus longue la première fois'; await new Promise((r) => setTimeout(r, 60));
-  try { cam.layers.enableAll(); renderer.setRenderTarget(sea.rt); const wait = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await wait; } catch { /* on compilera au premier dessin */ }
+  KR.montre(true); try { cam.layers.enableAll(); renderer.setRenderTarget(sea.rt); const wait = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await wait; await sea.ombres.prepare(renderer, scene); view(0); draw(); } catch { /* on compilera au premier dessin */ } KR.montre(false);
   if (coupe) return; onglets(); count(); ready = true; view(0); draw(); root.classList.add('pret'); accueil();
 }
 
@@ -68,8 +68,9 @@ function size() {
   const k = h * sea.scale / (2 * Math.tan(cam.fov * Math.PI / 360)); if (D) { D.S.material.uniforms.uPx.value = k; D.B.mesh.material.uniforms.uPx.value = k; }
 }
 addEventListener('resize', () => { if (!ready) return; size(); if (panel === 'carnet') cadre(); });
-let ms = 16, tAdj = 0; // résolution interne ajustée à la machine
-function adapt(dt) { ms += (dt * 1000 - ms) * 0.08; tAdj += dt; if (save.q !== 'auto' || tAdj < 1.6 || panel === 'carnet') return; const s = ms > (touch ? 30 : 25) ? Math.max(touch ? 0.36 : 0.42, scale * 0.84) : ms < (touch ? 18.5 : 14) && scale < 1 ? Math.min(1, scale * 1.1) : scale; tAdj = 0; if (s !== scale) { scale = s; size(); } }
+// Résolution interne ajustée à la machine. Un à-coup isolé ne compte pas ; une finesse déjà trop lourde n'est retentée qu'au bout d'un moment.
+let ms = 16, tAdj = 0, lourd = 9, tLourd = 0, coups = 0;
+function adapt(dt) { tLourd -= dt; if (dt > 0.09 && ++coups < 4) return; if (dt <= 0.09) coups = 0; ms += (dt * 1000 - ms) * 0.08; tAdj += dt; if (save.q !== 'auto' || tAdj < 1.6 || panel === 'carnet') return; let s = scale; if (ms > (touch ? 30 : 25)) { lourd = scale; tLourd = 40; s = Math.max(touch ? 0.36 : 0.42, scale * 0.84); } else if (ms < 19 && scale < 1) { s = Math.min(1, scale * 1.1); if (tLourd > 0 && s >= lourd * 0.99) s = scale; } tAdj = 0; if (s !== scale) { scale = s; ms = Math.min(ms, 22); size(); } }
 function draw() { sea.render(cam); }
 function vignette() { try { draw(); const c = document.createElement('canvas'); c.width = 224; c.height = 126; const a = cv.width / cv.height, l = Math.min(cv.width, cv.height * 16 / 9), t = l * 9 / 16; c.getContext('2d').drawImage(cv, (cv.width - l) / 2, (cv.height - t) / 2, l, t, 0, 0, 224, 126); return a ? c.toDataURL('image/jpeg', 0.62) : ''; } catch { return ''; } }
 

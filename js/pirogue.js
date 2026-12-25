@@ -64,7 +64,7 @@ export class Pirogue {
   }
   pose(t, dt = 0) {
     const m = this.mesh, { x, z } = this.p, h = waveHeight(x, z, t), c = this.cap, a = waveHeight(x + c.x * 2.6, z + c.z * 2.6, t), d = waveHeight(x - c.x * 2.6, z - c.z * 2.6, t), g = waveHeight(x + c.z * 1.5, z - c.x * 1.5, t);
-    m.position.set(x, lerp(h, (a + d) / 2, 0.5) + 0.24, z); const tang = -Math.atan2(a - d, 5.2) * 0.75 - this.hisse * clamp(this.v / VMAX) * 0.03, cote = Math.sin(VENT - this.yaw) > 0 ? 1 : -1; this.cote += (cote - this.cote) * Math.min(1, dt * 1.2); const gite = Math.atan2(g - h, 1.5) * 0.4 - this.cote * this.hisse * 0.045 + this.w * 0.05 + this.penche; m.rotation.set(tang, this.yaw, gite); m.position.y -= this.tire;
+    m.position.set(x, lerp(h, (a + d) / 2, 0.5) + 0.24, z); const tang = -Math.atan2(a - d, 5.2) * 0.75 - this.hisse * clamp(this.v / VMAX) * 0.03, cote = Math.sin(VENT - this.yaw) > 0 ? 1 : -1; this.cote += (cote - this.cote) * Math.min(1, dt * 1.2); const gite = Math.atan2(g - h, 1.5) * 0.4 - this.cote * this.hisse * 0.045 + this.w * 0.05 + this.penche; m.rotation.set(tang, this.yaw, gite); m.position.y -= this.tire; U.uCoque.value = this.tire < 0.5 ? 1 : 0;
     this.uV.value = Math.max(0.02, this.hisse); this.uG.value = this.cote * (0.6 + 0.9 * this.hisse); this.greement.rotation.y = -this.cote * 0.62 * smooth(0.1, 0.8, this.hisse) + (1 - this.hisse) * 0.02 * Math.sin(t * 0.9); this.barre.rotation.y = this.w * 1.1; m.updateMatrixWorld();
     const r = this.corde; r.visible = this.mouille; if (this.mouille) { const top = V(0, 0.4, 2.85).applyMatrix4(m.matrixWorld), L = top.distanceTo(this.ancre); r.position.copy(this.ancre); r.scale.set(1, L, 1); r.quaternion.setFromUnitVectors(V(0, 1, 0), top.sub(this.ancre).normalize()); }
   }

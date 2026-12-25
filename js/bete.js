@@ -21,7 +21,7 @@ const PEAU = /* glsl */ `
   vec3 dos=mix(vec3(.050,.009,.014),vec3(.150,.032,.028),a*.7+b1*.4); dos=mix(dos,vec3(.018,.007,.017),smoothstep(.44,.62,n1)); dos=mix(dos,vec3(.23,.075,.050),smoothstep(.60,.70,n2)*.5);
   vec3 clair=mix(vec3(.19,.075,.075),vec3(.44,.25,.215),a); alb=mix(dos,clair,VEN); gloss=2.1; sss=.3;`;
 const BRULE = /* glsl */ `
-  alb=mix(alb,vec3(.86,.70,.62)*(.6+.5*a),clamp(uMal*(.55+.9*n1),0.,1.)); emi+=vec3(1.,.36,.12)*.05*uMal*n2;`;
+  { float lu=uTorch*smoothstep(.84,.97,dot(-V,uTorchDir)); float br=clamp(uMal*(.18+.95*min(lu,1.))*(.5+.9*n1),0.,1.); alb=mix(alb,vec3(.50,.31,.27)*(.55+.6*a),br); emi+=vec3(1.,.30,.10)*.10*br*n2; }`;
 function brasMat(u) {
   return seaMat({ uniforms: u, vpars: `uniform vec3 uS[${NS}],uN[${NS}]; uniform float uGr,uMal;
       vec3 cr(vec3 a,vec3 b,vec3 c,vec3 d,float t){ return .5*(2.*b+(c-a)*t+(2.*a-5.*b+4.*c-d)*t*t+(3.*b-a-3.*c+d)*t*t*t); }

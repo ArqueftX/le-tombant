@@ -12,7 +12,7 @@ export const U = {
   uTorchDir: u(V3(0, 0, -1)), uPlayer: u(V3(0, 0, 0)),
   uCaust: u(null), uNoise: u(null), uOmbA: u(null), uOmbB: u(null), uOmbMA: u(new THREE.Matrix4()), uOmbMB: u(new THREE.Matrix4()), uOmb: u(1), uFete: u(new THREE.Vector4(0, 0, 0, 0)), uSillage: u(new THREE.Vector4(0, 0, 0, 0)), uGene: u(1), uOnde: u(new THREE.Vector4(0, 0, 0, -1)), uFeux: u([0, 1, 2, 3].map(() => new THREE.Vector4(0, 999, 0, 0))), uHMap: u(null), uHBox: u(new THREE.Vector4(-320, -320, 640, 640)),
   // tempête : force (0..1), hauteur des grandes vagues (m), dérive des nuages, éclair (direction, force), écume autour de ce qui sort de l'eau
-  uOrage: u(0), uGros: u(0), uNuage: u(0), uEclair: u(new THREE.Vector4(0, 1, 0, 0)), uRemous: u(Array.from({ length: 9 }, () => new THREE.Vector4(0, 0, 0, 0))),
+  uCoque: u(1), uOrage: u(0), uGros: u(0), uNuage: u(0), uEclair: u(new THREE.Vector4(0, 1, 0, 0)), uRemous: u(Array.from({ length: 9 }, () => new THREE.Vector4(0, 0, 0, 0))),
 };
 // Sur téléphone, on garde les mêmes images avec moins de calculs par point.
 export const MINI = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
@@ -22,7 +22,7 @@ export const HEAD = /* glsl */ `${MINI ? '#define LEGER\n' : ''}
 precision highp float;
 uniform float uTime,uWaterY,uTorch,uNight,uOut,uSil;
 uniform vec3 uSunDir,uSunRefr,uSunCol,uAmb,uSkyTop,uSkyHor,uCloud,uWater,uKd,uKc,uTorchDir,uPlayer;
-uniform vec4 uHBox,uFete,uFeux[4],uSillage,uOnde,uEclair; uniform float uGene,uOrage,uGros,uNuage;
+uniform vec4 uHBox,uFete,uFeux[4],uSillage,uOnde,uEclair; uniform float uGene,uOrage,uGros,uNuage,uCoque;
 uniform sampler2D uCaust,uNoise,uHMap;
 uniform sampler2D t_roche,t_sable,t_polype,t_meandre,t_eponge,t_ecaille,t_peau,t_bois,t_croute,t_croute_r;
 float ground(vec2 p){ return texture2D(uHMap,(p-uHBox.xy)/uHBox.zw).r; }
@@ -147,7 +147,7 @@ vec3 shade(vec3 alb,vec3 N,vec3 P,float gloss,float sss,vec3 emi){
     c+=om*uSunCol*gloss*pow(max(dot(N,normalize(V+uSunDir)),0.),40.)*.7+uSkyHor*fr*gloss*.6;
   }
   if(uTorch>.001){
-    float s=smoothstep(.82,.985,dot(-V,uTorchDir))*mix(1.,.06+smoothstep(1.,7.,D),uOrage); vec3 l=vec3(1.,.93,.8)*uTorch*s*exp(-uKc*D)*(.35+.65*smoothstep(.3,4.,D))*3.4/(1.+D*D*.012);
+    float s=smoothstep(.82,.985,dot(-V,uTorchDir))*(yE>0.?.07+.93*smoothstep(1.,7.,D):1.); vec3 l=vec3(1.,.93,.8)*uTorch*s*(yE>0.?vec3(exp(-D*.045)):exp(-uKc*D))*(.35+.65*smoothstep(.3,4.,D))*3.4/(1.+D*D*.012);
     float nv=max(dot(N,V),0.); c+=alb*l*(nv*.85+.15)+l*gloss*pow(nv,30.)*.5;
   }
   // lanternes des cloches à plongeur
@@ -247,6 +247,8 @@ class Ombres {
     this.on = true; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 260); this.list = null; this.bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
     this.maps = [[17, n, 'A'], [84, n, 'B']].map(([r, s, id]) => { const rt = new THREE.WebGLRenderTarget(s, s, { depthBuffer: true }); rt.depthTexture = new THREE.DepthTexture(s, s, THREE.UnsignedIntType); rt.depthTexture.compareFunction = THREE.LessEqualCompare; rt.depthTexture.minFilter = rt.depthTexture.magFilter = THREE.LinearFilter; U['uOmb' + id].value = rt.depthTexture; return { r, s, rt, M: U['uOmbM' + id].value }; }); this.k = 0;
   }
+  // Prépare d'avance les matériaux d'ombre, comme compileAsync le fait pour les autres.
+  async prepare(r, scene) { const L = []; scene.traverse((o) => { const m = o.isMesh && o.material.userData?.ombre; if (m && o.userData.ombre !== false) { L.push([o, o.material]); o.material = m; } }); let w; try { r.setRenderTarget(this.maps[0].rt); w = r.compileAsync(scene, this.cam); } finally { for (const [o, m] of L) o.material = m; r.setRenderTarget(null); } await w; }
   render(r, scene, eye) {
     if (!this.on) return; const L = U.uSunRefr.value, c = this.cam, up = Math.abs(L.y) > 0.95 ? V3(1, 0, 0) : V3(0, 1, 0), list = []; this.k++;
     scene.traverseVisible((o) => { if (o.isMesh) { const m = o.material.userData.ombre; list.push([o, o.material, o.visible, m]); } });
@@ -284,6 +286,7 @@ function surface() {
       void main(){
         vec3 v=vP-cameraPosition; float D=length(v); vec3 rd=v/D; bool under=portF(rd)>0.;
         if(gl_FrontFacing==under) discard;
+        if(uCoque>.5&&!under&&D<16.){ vec2 q=vP.xz-uSillage.xy; float cs=cos(uSillage.z),sn=sin(uSillage.z),t=abs(q.x*sn+q.y*cs)/3.9,l=abs(q.x*cs-q.y*sn); if(t<1.&&l<.44*pow(1.-pow(t,2.6),.7)) discard; } // pas d'eau dans la pirogue
         ${MINI ? 'int n=D<14.?20:(D<60.?15:10);' : 'int n=D<40.?24:(D<160.?17:11);'}
         vec3 w=rides(vP.xz,n,D*.0016/max(abs(rd.y),.012)),gr=uGros>.01?houle(vP.xz):vec3(0.); vec3 N=normalize(vec3(-w.x,1.,-w.y)*vec3(under?1.:.62,1.,under?1.:.62));
         if(!under){
