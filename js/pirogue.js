@@ -36,7 +36,7 @@ export class Pirogue {
     // aviron de queue
     const r = new Build(); r.tube([[0, 0.62, 0.55], [0, 0.1, -0.35], [0, -0.42, -1.2]], () => 0.022, 8, () => [2]); r.grid(4, 8, (u, w) => [(u - 0.5) * 0.02, lerp(-0.36, -0.72, w), lerp(-1.1, -1.7, w) + 0, u, w, 2]); r.grid(1, 8, (u, w) => [0, lerp(-0.3, -0.75, w) + (u - 0.5) * 0.3 * Math.sin(w * 2.6 + 0.4), lerp(-1.05, -1.7, w) - (u - 0.5) * 0.16 * Math.sin(w * 2.6 + 0.4), u, w, 2]); this.barre = new THREE.Mesh(r.build(), bois); this.barre.position.set(0.1, 0.3, -2.62); this.barre.frustumCulled = false; m.add(this.barre);
     this.corde = new THREE.Mesh(new Build().tube([[0, 0, 0], [0.1, 0.25, 0], [0.12, 0.5, 0.05], [0.05, 0.75, 0.02], [0, 1, 0]], () => 0.02, 5).build(), seaMat({ frag: 'alb=vec3(.75,.68,.5)*(.6+.5*sin(vUv.y*600.+vUv.x*6.28));' })); this.corde.frustumCulled = false; scene.add(this.corde);
-    this.p = V(5, 0, -27); this.yaw = 0.95; this.v = 0; this.w = 0; this.voile = 0; this.hisse = 0; this.cote = 1; this.ancre = V(); this.mouille = true; this.dy = 0; this.vit = V(); this.t = 0; this.saisie = 0; this.penche = 0; this.tire = 0; this.lent = 1; this.jeter();
+    this.p = V(5, 0, -27); this.yaw = 0.95; this.v = 0; this.w = 0; this.voile = 0; this.hisse = 0; this.cote = 1; this.ancre = V(); this.mouille = true; this.dy = 0; this.vit = V(); this.t = 0; this.saisie = 0; this.penche = 0; this.tire = 0; this.lent = 1; this.large = false; this.jeter();
   }
   // parade : voile hissée à quai, pour l'accueil et les scènes filmées
   place(x, z, yaw, parade = false) { this.parade = parade; this.p.set(x, 0, z); this.yaw = yaw; this.v = this.w = 0; this.jeter(); this.voile = this.hisse = parade ? 1 : 0; }
@@ -59,7 +59,7 @@ export class Pirogue {
     // hauts-fonds, plage et ponton : la coque glisse contre l'obstacle
     for (const s of [3.4, 1.2, -1.6, -3.4]) { const x = this.p.x + c.x * s, z = this.p.z + c.z * s, g = height(x, z); if (g > -0.42) { const e = 0.6, gx = height(x + e, z) - height(x - e, z), gz = height(x, z + e) - height(x, z - e), l = Math.hypot(gx, gz) || 1, r = Math.min(0.5, (g + 0.42) * 1.2) * Math.min(1, dt * 14); this.p.x -= gx / l * r; this.p.z -= gz / l * r; if (!this.mouille) { this.v *= Math.exp(-dt * 5); this.touche = true; } }
       const m = 0.75, nx = clamp(x, PONT.x0, PONT.x1), nz = clamp(z, PONT.z0, PONT.z1), dx = x - nx, dz = z - nz, d = Math.hypot(dx, dz); if (d < m) { const r = (m - d); if (d > 1e-3) { this.p.x += dx / d * r; this.p.z += dz / d * r; } else this.p.x += (x > (PONT.x0 + PONT.x1) / 2 ? 1 : -1) * 0.3; this.v *= Math.exp(-dt * 2.5); } }
-    const bx = Math.abs(this.p.x) - (BOUND.x - 30); this.bord = false; if (bx > 0) { this.p.x -= Math.sign(this.p.x) * bx * Math.min(1, dt * 1.5); this.bord = true; } if (this.p.z < BOUND.z0 + 12) { this.p.z = BOUND.z0 + 12; this.bord = true; } if (this.p.z > BOUND.z1 - 60) { this.p.z = BOUND.z1 - 60; this.bord = true; }
+    const bx = Math.abs(this.p.x) - (BOUND.x - 30); this.bord = false; if (this.large) { /* en pleine mer, rien n'arrête la pirogue */ } else { if (bx > 0) { this.p.x -= Math.sign(this.p.x) * bx * Math.min(1, dt * 1.5); this.bord = true; } if (this.p.z < BOUND.z0 + 12) { this.p.z = BOUND.z0 + 12; this.bord = true; } if (this.p.z > BOUND.z1 - 60) { this.p.z = BOUND.z1 - 60; this.bord = true; } }
     this.vit.set(Math.sin(this.yaw) * this.v, 0, Math.cos(this.yaw) * this.v); this.pose(t, dt); U.uSillage.value.set(this.p.x, this.p.z, this.yaw, Math.abs(this.v));
   }
   pose(t, dt = 0) {

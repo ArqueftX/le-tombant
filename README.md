@@ -6,4 +6,4 @@ Un jeu de plongée en 3D, dessiné et sonorisé en code.
 
 Sur téléphone, ouvre le lien puis ajoute-le à l’écran d’accueil : le jeu s’ouvre en plein écran et marche sans connexion.
 
-Version 1.6.0. Rendu avec [three.js](https://threejs.org) (licence MIT).
+Version 1.6.1. Rendu avec [three.js](https://threejs.org) (licence MIT).
